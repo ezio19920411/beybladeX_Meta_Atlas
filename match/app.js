@@ -386,6 +386,8 @@ function start() {
   document.getElementById('boot-message').hidden = true;
   const view = viewFromSearch(location.search);
   showView(view);
+  applyAccent(storedAccent());
+  mountAccentPicker('view-' + view);
   if (view === 'op') {
     startOp();
   }
@@ -461,6 +463,9 @@ const ICONS = {
   'coffee': [['path', { d: 'M10 2v2' }], ['path', { d: 'M14 2v2' }], ['path', { d: 'M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1' }], ['path', { d: 'M6 2v2' }]],
   'flag': [['path', { d: 'M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528' }]],
   'pencil': [['path', { d: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' }], ['path', { d: 'm15 5 4 4' }]],
+  'palette': [['path', { d: 'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z' }], ['circle', { cx: '13.5', cy: '6.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '17.5', cy: '10.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '6.5', cy: '12.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '8.5', cy: '7.5', r: '.5', fill: 'currentColor' }]],
+  'moon': [['path', { d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401' }]],
+  'sun': [['circle', { cx: '12', cy: '12', r: '4' }], ['path', { d: 'M12 2v2' }], ['path', { d: 'M12 20v2' }], ['path', { d: 'm4.93 4.93 1.41 1.41' }], ['path', { d: 'm17.66 17.66 1.41 1.41' }], ['path', { d: 'M2 12h2' }], ['path', { d: 'M20 12h2' }], ['path', { d: 'm6.34 17.66-1.41 1.41' }], ['path', { d: 'm19.07 4.93-1.41 1.41' }]],
 };
 
 /**
@@ -637,6 +642,148 @@ function skeletonList(count, itemClass) {
   return el('ul', { className: 'item-list' }, items);
 }
 
+/** 主色的預設選項（design D15）：key 寫在 <html data-accent>，app.css 依它換色票；第一個是預設。 */
+const ACCENTS = [
+  { key: 'green', label: '墨綠' },
+  { key: 'indigo', label: '靛藍' },
+  { key: 'navy', label: '海軍藍' },
+  { key: 'wine', label: '酒紅' },
+  { key: 'brown', label: '橘棕' },
+  { key: 'teal', label: '藍綠' },
+];
+
+/**
+ * 這台瀏覽器選的主色。
+ *
+ * @return {string} ACCENTS 的 key，例：'navy'；沒選過、或存的值不認得時回第一個（'green'）
+ */
+function storedAccent() {
+  const saved = storageGet('accent');
+  const known = ACCENTS.some((accent) => accent.key === saved);
+  if (known) {
+    return saved;
+  }
+  return ACCENTS[0].key;
+}
+
+/**
+ * 換整頁的主色：寫在 <html data-accent>，按鈕、選中的分頁、焦點框、淡色卡一起換。
+ *
+ * @param {string} key ACCENTS 的 key，例：'navy'
+ * @return {void}
+ */
+function applyAccent(key) {
+  document.documentElement.setAttribute('data-accent', key);
+}
+
+/**
+ * 在頁首右上角放選色鈕，按了展開 6 顆色塊；選了馬上換色，記在這台瀏覽器（design D15）。
+ *
+ * @param {string} viewId 要放進哪個畫面的頁首，例：'view-p'
+ * @return {void}
+ * ⚠ 色塊是整顆可點的大按鈕，選中的那顆 aria-pressed="true"；色塊的顏色由 app.css 的 [data-accent] 決定
+ */
+function mountAccentPicker(viewId) {
+  const head = document.querySelector('#' + viewId + ' .page-head');
+  const panelId = viewId + '-accent-panel';
+  const current = storedAccent();
+  const options = ACCENTS.map((accent) => {
+    const swatch = el('span', { className: 'accent-swatch', 'data-accent': accent.key, 'aria-hidden': 'true' });
+    const option = el('button', { className: 'btn accent-option', type: 'button', 'aria-pressed': String(accent.key === current) }, [swatch, accent.label]);
+    option.addEventListener('click', () => {
+      for (const other of options) {
+        other.setAttribute('aria-pressed', String(other === option));
+      }
+      applyAccent(accent.key);
+      storageSet('accent', accent.key);
+    });
+    return option;
+  });
+  const panel = el('div', { id: panelId, className: 'accent-panel', role: 'group', 'aria-label': '主色', hidden: true }, options);
+  const toggle = el('button', {
+    className: 'btn accent-toggle', type: 'button', title: '換主色', 'aria-label': '換主色', 'aria-expanded': 'false', 'aria-controls': panelId,
+  }, [icon('palette')]);
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  head.append(toggle, panel);
+}
+
+/**
+ * 把頁首的圖示與標題換成目前的分頁（design D14）：底部分頁鈕的圖示跟頁首是同一個。
+ *
+ * @param {string} headId 頁首 <h1> 的 id，例：'p-head-title'
+ * @param {{label: string, picture: SVGSVGElement}} tab 目前的分頁，例：{label: '對戰表', picture: icon('trophy')}
+ * @return {void}
+ * ⚠ 圖示用 cloneNode 複製一份：同一個 SVG 節點只能在一個地方，直接拿會從分頁鈕上被搬走
+ */
+function setTabHead(headId, tab) {
+  const title = document.getElementById(headId);
+  const mark = el('span', { className: 'brand-mark', 'aria-hidden': 'true' }, [tab.picture.cloneNode(true)]);
+  title.replaceChildren(mark, tab.label);
+}
+
+/**
+ * 參賽者頁、裁判頁共用的分頁列（design D14）：手機版排在底部列左邊、最右邊那一格留給「重新整理」；寬度 768px 以上是標題下面一排大按鈕。
+ *
+ * @param {string} idPrefix 分頁鈕與內容區 id 的開頭，例：'p-tab'（分頁鈕是 'p-tab-mine'，內容區是 'p-tab-mine-panel'）
+ * @param {Array<{key: string, label: string, picture: SVGSVGElement}>} tabs 分頁，第一個是預設，
+ *   例：[{key: 'mine', label: '我的', picture: icon('user')}, {key: 'bracket', label: '對戰表', picture: icon('trophy')}]
+ * @param {string} headId 頁首 <h1> 的 id，換分頁時頁首的圖示與標題跟著換成這一頁，例：'p-head-title'
+ * @return {{node: HTMLElement, panels: Object<string, HTMLElement>}} node 放在畫面最前面；
+ *   panels 是各分頁的內容區（key → <section role="tabpanel">），內容由呼叫端放，例：panels.mine
+ * ⚠ 選中哪一頁只記在這裡（記憶體），重新載入頁面回到第一頁；換分頁只切換內容區的 hidden，不重畫內容
+ * ⚠ 底部列的位置與寬度在 app.css：畫面外框要加 has-tabs 與 has-tabs-<分頁數>
+ */
+function tabBar(idPrefix, tabs, headId) {
+  const panels = {};
+  const buttons = [];
+  // 選中第 index 頁：只有它可以用 Tab 鍵進來（其他頁用方向鍵換），內容區只顯示它
+  const pick = (index) => {
+    buttons.forEach((tab, i) => {
+      const selected = i === index;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panels[tabs[i].key].hidden = !selected;
+    });
+    setTabHead(headId, tabs[index]);
+  };
+  // 換頁後捲回頂端：上一頁捲到很下面時，新的一頁不會停在半路
+  const go = (index) => {
+    pick(index);
+    window.scrollTo(0, 0);
+  };
+  tabs.forEach((tab, i) => {
+    const tabId = idPrefix + '-' + tab.key;
+    const panelId = tabId + '-panel';
+    const node = el('button', {
+      id: tabId, className: 'btn app-tab', type: 'button', role: 'tab', 'aria-controls': panelId,
+    }, [tab.picture, el('span', { text: tab.label })]);
+    node.addEventListener('click', () => go(i));
+    buttons.push(node);
+    panels[tab.key] = el('section', { id: panelId, className: 'app-tab-panel', role: 'tabpanel', 'aria-labelledby': tabId });
+  });
+  // 鍵盤：左右方向鍵換到相鄰的一頁，Home／End 到第一頁與最後一頁（WAI-ARIA 分頁的慣例）
+  const onKey = (event) => {
+    const current = buttons.indexOf(event.target);
+    const last = buttons.length - 1;
+    const targets = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: last };
+    if (!Object.prototype.hasOwnProperty.call(targets, event.key)) {
+      return;
+    }
+    event.preventDefault();
+    // 第一頁再往左回到最後一頁，最後一頁再往右回到第一頁
+    const next = (targets[event.key] + buttons.length) % buttons.length;
+    go(next);
+    buttons[next].focus();
+  };
+  const node = el('div', { className: 'app-tabs', role: 'tablist', 'aria-label': '分頁' }, buttons);
+  node.addEventListener('keydown', onKey);
+  pick(0);
+  return { node: node, panels: panels };
+}
+
 // ===== 8. 操作者頁 =====
 //
 // 畫面由網址決定：e＝賽程名稱（賽程頁）、s＝register（註冊）／accounts（帳號管理）／password（改密碼）／create（建立賽程）。
@@ -773,6 +920,22 @@ function setHeadEvent(name) {
 }
 
 /**
+ * 拿頁首賽程名稱同一行、靠右的「最後更新」位置，換成這個畫面的 class 與文字（使用者 2026-12-17 要求跟賽程名稱同一行）。
+ *
+ * @param {string} id 位置的 id，例：'p-head-stamp'
+ * @param {string} className 這個畫面自己的 class，例：'p-updated'；清空時給 ''
+ * @param {string} text 一開始的文字，例：'每 15 秒自動更新'；沒有時給 ''（空的時候整行不佔位置）
+ * @return {HTMLElement} 那個 <p>，畫面之後直接改它的 textContent
+ * ⚠ 位置在畫面外面（index.html 的頁首），換畫面不會跟著消失，所以操作者頁每次 renderOp 都先清空
+ */
+function headStamp(id, className, text) {
+  const stamp = document.getElementById(id);
+  stamp.className = ('page-head-stamp ' + className).trim();
+  stamp.textContent = text;
+  return stamp;
+}
+
+/**
  * 依網址與登入狀態重畫操作者頁。
  *
  * @param {boolean} moveFocus true 時捲回頂端並把焦點移到新畫面的標題（換畫面時用；第一次載入不移），例：true
@@ -788,6 +951,10 @@ function renderOp(moveFocus) {
   const route = opRoute(location.search, loggedIn);
   // 先清掉上一個畫面放在標題列的按鈕，要放的畫面（賽程頁）在底下組畫面時再放回去
   setHeadTools(null);
+  // 最後更新時間只有投影對戰表會寫，換畫面先清空
+  headStamp('op-head-stamp', '', '');
+  // 深色只屬於投影對戰表：先回到全站的米白，要畫的是投影對戰表時 boardScreen 再照記住的選擇加回去
+  document.documentElement.classList.remove(THEME_DARK_CLASS);
   // 這個畫面屬於哪個賽程（顯示在標題列站名底下）；不屬於任何賽程時是 null
   let headEvent = null;
   // 投影對戰表要用整個螢幕寬度，其他畫面維持手機寬度
@@ -1496,7 +1663,16 @@ function checkinPhase(token, name, snap, onChanged, flash) {
       round1Fold.open = true;
     }
     parts.push(round1Fold);
-    parts.push(fold(name, 'walkin', walkin, notes.walkin, false), fold(name, 'import', roster, notes.imported, false));
+    const walkinFold = fold(name, 'walkin', walkin, notes.walkin, false);
+    const importFold = fold(name, 'import', roster, notes.imported, false);
+    // 剛新增、剛匯入的結果寫在這兩塊裡；名單從空的變成有人時這兩塊預設收起，不打開就看不到結果、焦點也移不過去
+    if (flash.walkin !== undefined) {
+      walkinFold.open = true;
+    }
+    if (flash.imported !== undefined) {
+      importFold.open = true;
+    }
+    parts.push(walkinFold, importFold);
   }
   return el('div', { className: 'phase', 'data-phase': PHASE_CHECKIN }, parts);
 }
@@ -3729,8 +3905,40 @@ function boardSwitch(current, onPick) {
   return el('div', { className: 'board-switch', role: 'group', 'aria-label': '對戰表的看法' }, buttons);
 }
 
+/** 投影對戰表的配色：淺色（預設，跟全站一樣的米白）。 */
+const BOARD_THEME_LIGHT = 'light';
+
+/** 投影對戰表的配色：深色（給暗的場地用）。 */
+const BOARD_THEME_DARK = 'dark';
+
+/** 投影對戰表選「深色」時加在 <html> 上的 class；app.css 的 html.theme-dark 換成深色色票。 */
+const THEME_DARK_CLASS = 'theme-dark';
+
 /**
- * 投影對戰表畫面（網址 ?e=賽程&s=board）：給投影到大螢幕，可切換列表與樹狀圖、全螢幕，每 15 秒自動更新；返回鈕回賽程頁。
+ * 投影對戰表的「深色／淺色」切換鈕：兩顆並排的大按鈕，選中的那顆變實心（design D15）。
+ *
+ * @param {string} current 一開始選中的配色，例：'light'
+ * @param {function(string): void} onPick 點了另一顆時呼叫，帶 BOARD_THEME_LIGHT 或 BOARD_THEME_DARK
+ * @return {HTMLElement} <div class="board-switch" role="group">
+ */
+function boardThemeSwitch(current, onPick) {
+  // 圖示直接寫 icon('名稱')：run-checks.mjs 靠這個寫法找出用到哪些圖示
+  const choices = [[BOARD_THEME_LIGHT, icon('sun'), '淺色'], [BOARD_THEME_DARK, icon('moon'), '深色']];
+  const buttons = choices.map(([value, picture, label]) => {
+    const pick = el('button', { className: 'btn', type: 'button', 'aria-pressed': String(value === current) }, [picture, label]);
+    pick.addEventListener('click', () => {
+      for (const other of buttons) {
+        other.setAttribute('aria-pressed', String(other === pick));
+      }
+      onPick(value);
+    });
+    return pick;
+  });
+  return el('div', { className: 'board-switch', role: 'group', 'aria-label': '對戰表的配色' }, buttons);
+}
+
+/**
+ * 投影對戰表畫面（網址 ?e=賽程&s=board）：給投影到大螢幕，可切換列表與樹狀圖、深色與淺色、全螢幕，每 15 秒自動更新；返回鈕回賽程頁。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
@@ -3742,7 +3950,7 @@ function boardScreen(token, name) {
   const box = el('div', { className: 'board' });
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const stamp = el('p', { className: 'board-updated', text: '每 15 秒自動更新' });
+  const stamp = headStamp('op-head-stamp', 'board-updated', '每 15 秒自動更新');
   let view = storageGet('boardView');
   if (view !== BOARD_VIEW_TREE) {
     view = BOARD_VIEW_LIST;
@@ -3756,7 +3964,17 @@ function boardScreen(token, name) {
       box.replaceChildren(boardBody(data.snap, view));
     }
   });
-  const tools = el('div', { className: 'board-tools' }, [switcher, fullscreenButton(seq, refreshError), stamp]);
+  // 配色記在這台瀏覽器，下次打開沿用；深色只套用在這個畫面，換畫面時 renderOp 會拿掉
+  let theme = storageGet('boardTheme');
+  if (theme !== BOARD_THEME_DARK) {
+    theme = BOARD_THEME_LIGHT;
+  }
+  document.documentElement.classList.toggle(THEME_DARK_CLASS, theme === BOARD_THEME_DARK);
+  const themeSwitch = boardThemeSwitch(theme, (picked) => {
+    storageSet('boardTheme', picked);
+    document.documentElement.classList.toggle(THEME_DARK_CLASS, picked === BOARD_THEME_DARK);
+  });
+  const tools = el('div', { className: 'board-tools' }, [switcher, themeSwitch, fullscreenButton(seq, refreshError)]);
   const frame = backScreen('對戰表', [tools, box], [refresh], refreshError, backButton({ e: name }, '回賽程頁'));
 
   // 下一次自動更新的計時器；按重新整理或讀到資料時重新計時
@@ -4621,14 +4839,28 @@ function storedRefTable(name) {
  * ⚠ 通行碼不對或賽程不見時整個畫面換成 refGone 並停止自動更新；分頁藏起來時暫停、回到前景立刻更新
  */
 function refScreen(name, code) {
+  // 圖示直接寫 icon('名稱')：run-checks.mjs 靠這個寫法找出用到哪些圖示
+  const tabs = tabBar('ref-tab', [
+    { key: 'register', label: '登記', picture: icon('pencil') },
+    { key: 'bracket', label: '對戰表', picture: icon('trophy') },
+  ], 'ref-head-title');
+  // 「登記」分頁的內容（表單在這裡，表單正在用時自動更新不重畫它）
   const box = el('div', { className: 'ref-content' });
+  // 「對戰表」分頁的內容（拿到新資料就重畫）
+  const bracketBox = el('div', { className: 'ref-bracket-content' });
+  // 第一次讀取時的灰塊與失敗訊息，放在分頁外面：不管停在哪一頁都看得到
+  const loadBox = el('div', { className: 'ref-load' });
+  tabs.panels.register.append(box);
+  tabs.panels.bracket.append(bracketBox);
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error app-bar-error', 'aria-live': 'polite' });
-  const stamp = el('p', { className: 'ref-updated', text: '每 15 秒自動更新' });
-  const frame = el('div', { className: 'screen has-app-bar ref-screen' }, [
-    stamp,
-    box,
-    el('div', { className: 'toolbar app-bar-actions is-solo' }, [refresh]),
+  const stamp = headStamp('ref-head-stamp', 'ref-updated', '每 15 秒自動更新');
+  const frame = el('div', { className: 'screen has-app-bar has-tabs has-tabs-2 ref-screen' }, [
+    tabs.node,
+    tabs.panels.register,
+    tabs.panels.bracket,
+    loadBox,
+    el('div', { className: 'toolbar app-bar-actions' }, [refresh]),
     refreshError,
   ]);
 
@@ -4636,9 +4868,9 @@ function refScreen(name, code) {
   let rev = null;
   // 最後一次拿到的快照（伺服器已拿掉電話與通行碼）
   let snap = null;
-  // 畫面的選擇與表單狀態：選中的台號（還沒選是 null）、完整對戰表的看法、正在修改哪一場（場次，沒有是 null）、
-  // 表單有沒有填過東西、登記成功的提示（沒有是 ''）
-  const ui = { tableNo: storedRefTable(name), view: storageGet('boardView'), editing: null, dirty: false, notice: '' };
+  // 畫面的選擇與表單狀態：選中的台號（還沒選是 null）、選台按鈕是不是按「換台」展開了、完整對戰表的看法、
+  // 正在修改哪一場（場次，沒有是 null）、表單有沒有填過東西、登記成功的提示（沒有是 ''）
+  const ui = { tableNo: storedRefTable(name), picking: false, view: storageGet('boardView'), editing: null, dirty: false, notice: '' };
   if (ui.view !== BOARD_VIEW_TREE) {
     ui.view = BOARD_VIEW_LIST;
   }
@@ -4660,10 +4892,15 @@ function refScreen(name, code) {
     }
     stamp.textContent = text;
   };
+  // 重畫「登記」分頁
   const draw = () => {
     held = false;
-    box.replaceChildren(refContent(snap, ui));
+    box.replaceChildren(refRegister(snap, ui));
     showStamp();
+  };
+  // 重畫「對戰表」分頁；它沒有表單，拿到新資料就畫
+  const drawBracket = () => {
+    bracketBox.replaceChildren(refBracketPanel(snap, ui));
   };
   // 表單正在用：填過東西、開著「修改」、或游標停在表單裡；這時先不重畫，免得清掉裁判填到一半的內容
   const formBusy = () => {
@@ -4678,6 +4915,7 @@ function refScreen(name, code) {
   };
   ui.onTable = (tableNo) => {
     ui.tableNo = tableNo;
+    ui.picking = false;
     ui.notice = '';
     dropForm();
     storageSet('refTable', JSON.stringify({ e: name, t: tableNo }));
@@ -4740,7 +4978,10 @@ function refScreen(name, code) {
       rev = reply.rev;
       snap = reply.data;
       held = true;
+      drawBracket();
     }
+    // 第一次讀到了：拿掉灰塊（之後的自動更新不會再放東西進來）
+    loadBox.replaceChildren();
     updatedAt = Date.now();
     refresh.disabled = false;
     refreshError.textContent = '';
@@ -4796,7 +5037,7 @@ function refScreen(name, code) {
       }
     }
   });
-  loadBlock(box, {
+  loadBlock(loadBox, {
     action: 'pollReferee',
     args: [name, code, null],
     what: '對戰表',
@@ -4807,40 +5048,61 @@ function refScreen(name, code) {
 }
 
 /**
- * 裁判頁的內容：還沒有第 1 輪時說明會自動出現；之後是最新一輪的選台與這一台的場次（結束時上面多一行提示）；最後是完整對戰表。
+ * 裁判頁還沒有第 1 輪時的說明；「登記」與「對戰表」兩個分頁都用這一塊。
+ *
+ * @return {HTMLElement} <div class="empty">
+ */
+function refNoRound() {
+  return el('div', { className: 'empty' }, [
+    el('div', { className: 'empty-icon' }, [icon('clock')]),
+    el('h2', { className: 'empty-title', text: '還沒有對戰表' }),
+    el('p', { className: 'hint', text: '主辦單位產生第 1 輪之後，各台的場次會自動出現在這裡，不用重新掃 QR。' }),
+  ]);
+}
+
+/**
+ * 裁判頁「登記」分頁：最新一輪的選台與這一台的場次；比賽結束後是結束提示與決賽輪的「已有結果」（還能修改）。
  *
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
- * @param {object} ui refScreen 的畫面狀態：tableNo、view、editing、notice 與 onTable、onView、onEdit、onDirty、onSubmit、onCancel
+ * @param {object} ui refScreen 的畫面狀態：tableNo、picking、view、editing、notice 與 onTable、onView、onEdit、onDirty、onSubmit、onCancel
  * @return {HTMLElement} 內容
  */
-function refContent(snap, ui) {
+function refRegister(snap, ui) {
   if (snap.rd.length === 0) {
-    return el('div', { className: 'empty' }, [
-      el('div', { className: 'empty-icon' }, [icon('clock')]),
-      el('h2', { className: 'empty-title', text: '還沒有對戰表' }),
-      el('p', { className: 'hint', text: '主辦單位產生第 1 輪之後，各台的場次會自動出現在這裡，不用重新掃 QR。' }),
-    ]);
+    return refNoRound();
   }
-  const finished = finalRankingOf(snap) !== null;
+  // 結束後也留著最新一輪：決賽的結果有錯，主辦單位與裁判都還要能在「已有結果」修改
+  return refRound(snap, ui, finalRankingOf(snap) !== null);
+}
+
+/**
+ * 裁判頁「對戰表」分頁：比賽結束後最上面是最終排名，接著是完整對戰表（列表／樹狀圖）。
+ *
+ * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
+ * @param {{view: string, onView: function(string): void}} ui refScreen 的畫面選擇
+ * @return {HTMLElement} 內容
+ */
+function refBracketPanel(snap, ui) {
+  if (snap.rd.length === 0) {
+    return refNoRound();
+  }
   const parts = [];
-  if (finished) {
-    parts.push(el('div', { className: 'notice alert alert-success' }, [icon('trophy'), el('span', { text: '比賽結束，最終排名在下面的完整對戰表。' })]));
+  if (finalRankingOf(snap) !== null) {
+    parts.push(rankingSection(snap));
   }
-  // 結束後也留著最新一輪：決賽的結果有錯，還要能在「已有結果」修改
-  parts.push(refRound(snap, ui, finished));
-  const bracketNote = '共 ' + snap.rd.length + ' 輪';
-  parts.push(fold(snap.ev[SNAP_EV.name], 'ref-bracket', refBracket(snap, ui), bracketNote, finished));
+  parts.push(refBracket(snap, ui));
   return el('div', {}, parts);
 }
 
 /**
- * 最新一輪：標題與有結果幾場、輪空者、選對戰台的大按鈕、選中那一台的場次。
+ * 最新一輪：標題與有結果幾場、輪空者、選對戰台的大按鈕、選中那一台的場次；比賽結束後換成結束提示與這一輪的「已有結果」。
  *
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照，rd 至少要有一輪
- * @param {object} ui refScreen 的畫面狀態（refContent 的 ui）
+ * @param {object} ui refScreen 的畫面狀態（refRegister 的 ui）
  * @param {boolean} finished 比賽是不是已經結束（有最終排名），例：false
  * @return {HTMLElement} <section class="ref-round">
  * ⚠ 只有一台時不出現選台按鈕、直接顯示那一台；選過的台在這一輪不存在（台數變少）時要重新選
+ * ⚠ 選過台之後選台按鈕收起來，按台名旁的「換台」只切換 hidden、不重畫，填到一半的表單才不會被清掉
  */
 function refRound(snap, ui, finished) {
   const latest = snap.rd[snap.rd.length - 1][SNAP_RD.round];
@@ -4851,12 +5113,18 @@ function refRound(snap, ui, finished) {
   }
   const all = viewMatches(view);
   const doneCount = all.filter((m) => m.winner !== null).length;
-  const parts = [el('div', { className: 'ref-round-head' }, [
+  // 最上面一塊：輪次與有結果的場數、輪空、選台；登記表的卡片接在它後面
+  const summary = el('div', { className: 'block ref-round-summary' }, [el('div', { className: 'ref-round-head' }, [
     el('h2', { id: 'ref-round-title', className: 'screen-title', text: title }),
     el('span', { className: 'num ref-round-note', text: '有結果 ' + doneCount + '／' + all.length + ' 場' }),
-  ])];
+  ])]);
+  const parts = [summary];
+  if (finished) {
+    parts.push(...refFinished(view, ui));
+    return el('section', { className: 'ref-round', 'aria-labelledby': 'ref-round-title' }, parts);
+  }
   if (view.bye !== null) {
-    parts.push(el('p', { className: 'hint ref-bye' }, [icon('info'), '輪空：' + playerLabel(view.bye) + '（這一輪不用打，直接進下一輪）']));
+    summary.append(el('p', { className: 'hint ref-bye' }, [icon('info'), '輪空：' + playerLabel(view.bye) + '（這一輪不用打，直接進下一輪）']));
   }
   // 每一台與它在這一輪的狀況（tableQueue 的結果）
   const tables = view.tables.map((t) => ({ table: t, lineup: tableQueue(t) }));
@@ -4864,16 +5132,69 @@ function refRound(snap, ui, finished) {
   if (tables.length === 1) {
     picked = tables[0];
   }
+  // 台名旁的「換台」；只有一台、或還沒選台時沒有
+  let switchButton = null;
   if (tables.length > 1) {
-    parts.push(refTablePicker(tables, picked, ui.onTable));
+    const picker = refTablePicker(tables, picked, ui.onTable);
+    picker.id = 'ref-tables';
+    summary.append(picker);
+    if (picked !== undefined) {
+      picker.hidden = !ui.picking;
+      switchButton = button('換台');
+      switchButton.id = 'ref-switch';
+      switchButton.classList.add('btn-sm', 'ref-switch');
+      switchButton.setAttribute('aria-controls', 'ref-tables');
+      switchButton.setAttribute('aria-expanded', String(ui.picking));
+      switchButton.addEventListener('click', () => {
+        ui.picking = !ui.picking;
+        picker.hidden = !ui.picking;
+        switchButton.setAttribute('aria-expanded', String(ui.picking));
+      });
+    }
   }
   if (picked === undefined) {
-    parts.push(el('p', { className: 'phase-note ref-pick-hint' }, [icon('info'), '先選你負責的對戰台，這支手機會記住。']));
+    summary.append(el('p', { className: 'phase-note ref-pick-hint' }, [icon('info'), '先選你負責的對戰台，這支手機會記住。']));
   } else {
-    const ctx = { round: view.round, roundDone: doneCount === all.length, finished: finished };
-    parts.push(refTable(picked.table, picked.lineup, ctx, ui));
+    const ctx = { round: view.round, roundDone: doneCount === all.length };
+    parts.push(refTable(picked.table, picked.lineup, ctx, ui, switchButton));
   }
   return el('section', { className: 'ref-round', 'aria-labelledby': 'ref-round-title' }, parts);
+}
+
+/**
+ * 比賽結束後「登記」分頁的內容：一行結束提示、登記成功的提示，以及這一輪所有場次的「已有結果」（不分台，每場都能修改）。
+ *
+ * @param {{round: number, tables: Array}} view 最新一輪（決賽輪）的 roundView 結果
+ * @param {object} ui refScreen 的畫面狀態（refRegister 的 ui）
+ * @return {Array<HTMLElement>} 依序放進 refRound 的元素
+ * ⚠ 不顯示選台：決賽輪只有一兩場，裁判不用先選台也能找到要改的那一場
+ */
+function refFinished(view, ui) {
+  const parts = [el('p', { className: 'notice alert alert-success' }, [icon('trophy'), el('span', { text: '比賽結束，最終排名在「對戰表」。' })])];
+  if (ui.notice !== '') {
+    parts.push(refNotice(ui.notice));
+  }
+  const all = viewMatches(view).slice().sort((x, y) => x.no - y.no);
+  const done = el('section', { className: 'ref-done' }, [
+    el('h4', { className: 'ref-sub-title', text: '已有結果' }),
+    el('p', { className: 'form-text hint ref-done-hint', text: '結果有錯可以按「修改」。' }),
+    el('ol', { className: 'round-matches' }, all.map((m) => refDoneItem(m, view.round, ui))),
+  ]);
+  parts.push(fold('', 'ref-done-final', done, all.length + ' 場', false));
+  return parts;
+}
+
+/**
+ * 登記成功的提示：送出後焦點移到這裡（id 固定是 ref-notice）。
+ *
+ * @param {string} text 提示文字，例：'已登記第 5 場：#10 趙六 贏，比分 4:2'
+ * @return {HTMLElement} <p class="notice" role="status">
+ */
+function refNotice(text) {
+  return el('p', { id: 'ref-notice', className: 'notice alert alert-success', role: 'status', tabIndex: -1 }, [
+    icon('circle-check'),
+    el('span', { text: text }),
+  ]);
 }
 
 /**
@@ -4909,21 +5230,24 @@ function refTablePicker(tables, picked, onPick) {
 }
 
 /**
- * 選中那一台：登記成功的提示、正在打的那一場（直接是登記表單）、排隊的場次，已有結果的收在最後，每場都能修改。
+ * 選中那一台：台名（旁邊是「換台」）、登記成功的提示、正在打的那一場（直接是登記表單）、下一場，
+ * 更後面的收成「還有 N 場排隊」，已有結果的收在最後，每場都能修改。
  *
  * @param {{no: number, name: string, matches: Array<object>}} table roundView 的一台，例：{no: 1, name: '1 號台', matches: […]}
  * @param {{now: (object|null), queue: Array<object>, done: Array<object>}} lineup 這一台的 tableQueue 結果
- * @param {{round: number, roundDone: boolean, finished: boolean}} ctx 這一輪的狀況，例：{round: 2, roundDone: false, finished: false}
- * @param {object} ui refScreen 的畫面狀態（refContent 的 ui）
+ * @param {{round: number, roundDone: boolean}} ctx 這一輪的狀況，例：{round: 2, roundDone: false}
+ * @param {object} ui refScreen 的畫面狀態（refRegister 的 ui）
+ * @param {HTMLButtonElement|null} switchButton 放在台名旁邊的「換台」，例：refRound 建的按鈕；只有一台時 null
  * @return {HTMLElement} <section class="ref-table">
  */
-function refTable(table, lineup, ctx, ui) {
-  const parts = [el('h3', { id: 'ref-table-title', className: 'ref-table-title', text: table.name, tabIndex: -1 })];
+function refTable(table, lineup, ctx, ui, switchButton) {
+  const head = [el('h3', { id: 'ref-table-title', className: 'ref-table-title', text: table.name, tabIndex: -1 })];
+  if (switchButton !== null) {
+    head.push(switchButton);
+  }
+  const parts = [el('div', { className: 'ref-table-head' }, head)];
   if (ui.notice !== '') {
-    parts.push(el('p', { id: 'ref-notice', className: 'notice alert alert-success', role: 'status', tabIndex: -1 }, [
-      icon('circle-check'),
-      el('span', { text: ui.notice }),
-    ]));
+    parts.push(refNotice(ui.notice));
   }
   if (lineup.now !== null) {
     parts.push(el('section', { className: 'ref-now', 'aria-labelledby': 'ref-now-title' }, [
@@ -4934,18 +5258,25 @@ function refTable(table, lineup, ctx, ui) {
     let text = '這一台這一輪都打完了，其他台還在打。';
     if (table.matches.length === 0) {
       text = '這一台這一輪沒有場次。';
-    } else if (ctx.finished) {
-      text = '比賽結束了。';
     } else if (ctx.roundDone) {
       text = '這一輪全部打完了，等主辦單位產生下一輪。';
     }
     parts.push(el('p', { className: 'hint phase-note ref-idle' }, [icon('circle-check'), text]));
   }
   if (lineup.queue.length > 0) {
-    parts.push(el('section', { className: 'ref-queue', 'aria-labelledby': 'ref-queue-title' }, [
-      el('h4', { id: 'ref-queue-title', className: 'ref-sub-title', text: '排隊（' + lineup.queue.length + ' 場）' }),
-      el('ol', { className: 'round-matches' }, lineup.queue.map((m) => matchItem(m))),
+    parts.push(el('section', { className: 'ref-next', 'aria-labelledby': 'ref-next-title' }, [
+      el('h4', { id: 'ref-next-title', className: 'ref-sub-title', text: '下一場' }),
+      el('ol', { className: 'round-matches' }, [matchItem(lineup.queue[0])]),
     ]));
+  }
+  // 下一場之後的場次收起來，點了才展開；開關記在 fold 的狀態表，key 帶台號
+  const later = lineup.queue.slice(1);
+  if (later.length > 0) {
+    const queue = el('section', { className: 'ref-queue' }, [
+      el('h4', { className: 'ref-sub-title', text: '還有 ' + later.length + ' 場排隊' }),
+      el('ol', { className: 'round-matches' }, later.map((m) => matchItem(m))),
+    ]);
+    parts.push(fold('', 'ref-queue-' + table.no, queue, '', false));
   }
   if (lineup.done.length > 0) {
     const done = el('section', { className: 'ref-done' }, [
@@ -4964,7 +5295,7 @@ function refTable(table, lineup, ctx, ui) {
  *
  * @param {object} match roundView 的一場，例：{no: 3, third: false, a: {seq: 5, tag: 5, name: '陳小美'}, b: {…}, winner: 5, scoreA: 4, scoreB: 2}
  * @param {number} round 這一場的輪次，例：2
- * @param {object} ui refScreen 的畫面狀態（refContent 的 ui）
+ * @param {object} ui refScreen 的畫面狀態（refRegister 的 ui）
  * @return {HTMLElement} <li>
  */
 function refDoneItem(match, round, ui) {
@@ -4988,7 +5319,7 @@ function refDoneItem(match, round, ui) {
  * @param {object} match roundView 的一場，例：{no: 5, third: false, a: {seq: 9, tag: 9, name: '王五'}, b: {seq: 10, tag: 10, name: '趙六'}, winner: null, scoreA: null, scoreB: null}
  * @param {number} round 這一場的輪次，例：2
  * @param {boolean} editing 是不是修改已登記的結果：帶入原本的勝者與比分、按鈕是「儲存修改」與「取消」，例：false
- * @param {object} ui refScreen 的畫面狀態（refContent 的 ui）
+ * @param {object} ui refScreen 的畫面狀態（refRegister 的 ui）
  * @return {HTMLFormElement} <form class="ref-form">
  * ⚠ 填的內容只在畫面上：表單填過之後自動更新不會重畫（refScreen 的 formBusy），所以不用另外存
  */
@@ -5123,16 +5454,17 @@ function focusById(id) {
  *
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照，rd 至少要有一輪
  * @param {{view: string, onView: function(string): void}} ui refScreen 的畫面選擇
- * @return {HTMLElement} <section class="ref-bracket">，呼叫端再用 fold 包起來
+ * @return {HTMLElement} <section class="ref-bracket">
+ * ⚠ 最終排名由 refBracketPanel 放在它上面，列表裡不再放一次
  */
 function refBracket(snap, ui) {
-  const body = el('div', { className: 'board' }, [boardBody(snap, ui.view)]);
+  const body = el('div', { className: 'board' }, [boardBody(snap, ui.view, true)]);
   const switcher = boardSwitch(ui.view, (picked) => {
     ui.onView(picked);
-    body.replaceChildren(boardBody(snap, picked));
+    body.replaceChildren(boardBody(snap, picked, true));
   });
   return el('section', { className: 'ref-bracket', 'aria-labelledby': 'ref-bracket-title' }, [
-    el('h3', { id: 'ref-bracket-title', className: 'section-title', text: '完整對戰表' }),
+    el('h2', { id: 'ref-bracket-title', className: 'screen-title', text: '完整對戰表' }),
     el('div', { className: 'board-tools' }, [switcher]),
     body,
   ]);
@@ -5254,10 +5586,22 @@ function playerPollDelay(snap, tag) {
  * ⚠ 分頁藏起來時暫停、回到前景立刻更新；間隔見 playerPollDelay
  */
 function playerScreen(name, urlTag) {
-  const box = el('div', { className: 'p-content' });
+  // 圖示直接寫 icon('名稱')：run-checks.mjs 靠這個寫法找出用到哪些圖示
+  const tabs = tabBar('p-tab', [
+    { key: 'mine', label: '我的', picture: icon('user') },
+    { key: 'tables', label: '各台', picture: icon('swords') },
+    { key: 'bracket', label: '對戰表', picture: icon('trophy') },
+  ], 'p-head-title');
+  // 「我的」分頁卡片底下：我那一台正在打哪一場與本輪進度
+  const mineRound = el('div', { className: 'p-mine-round' });
+  // 「各台」與「對戰表」分頁的內容
+  const tablesBox = el('div', { className: 'p-content' });
+  const bracketBox = el('div', { className: 'p-content' });
+  // 第一次讀取時的灰塊與失敗訊息，放在分頁外面：不管停在哪一頁都看得到
+  const loadBox = el('div', { className: 'p-load' });
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error app-bar-error', 'aria-live': 'polite' });
-  const stamp = el('p', { className: 'p-updated' });
+  const stamp = headStamp('p-head-stamp', 'p-updated', '');
   // 網址的號碼優先（別人分享的連結、或剛輸入過）；兩處都沒有時是 null
   let startTag = urlTag;
   if (startTag === null) {
@@ -5270,11 +5614,16 @@ function playerScreen(name, urlTag) {
       reschedule();
     }
   });
-  const frame = el('div', { className: 'screen has-app-bar p-screen' }, [
-    stamp,
-    mine.node,
-    box,
-    el('div', { className: 'toolbar app-bar-actions is-solo' }, [refresh]),
+  tabs.panels.mine.append(mine.node, mineRound);
+  tabs.panels.tables.append(tablesBox);
+  tabs.panels.bracket.append(bracketBox);
+  const frame = el('div', { className: 'screen has-app-bar has-tabs has-tabs-3 p-screen' }, [
+    tabs.node,
+    tabs.panels.mine,
+    tabs.panels.tables,
+    tabs.panels.bracket,
+    loadBox,
+    el('div', { className: 'toolbar app-bar-actions' }, [refresh]),
     refreshError,
   ]);
 
@@ -5315,10 +5664,12 @@ function playerScreen(name, urlTag) {
     }
     stamp.textContent = text;
   };
-  // 重畫「正在打」與完整對戰表，「你」標在目前號碼的那個人
+  // 重畫三個分頁跟快照有關的部分（「我的」卡片由 mine.show 畫），「你」標在目前號碼的那個人
   const drawContent = () => {
     ui.me = seqOfTag(snap, mine.tag());
-    box.replaceChildren(playerContent(snap, ui));
+    mineRound.replaceChildren(...playerMineRound(snap, mine.tag()));
+    tablesBox.replaceChildren(playerTablesPanel(snap, ui));
+    bracketBox.replaceChildren(playerBracketPanel(snap, ui));
   };
   // 從現在起算下一次自動更新；停止的狀態不排
   const schedule = () => {
@@ -5364,6 +5715,8 @@ function playerScreen(name, urlTag) {
       mine.show(snap);
       drawContent();
     }
+    // 第一次讀到了：拿掉灰塊（之後的自動更新不會再放東西進來）
+    loadBox.replaceChildren();
     updatedAt = Date.now();
     refresh.disabled = false;
     refreshError.textContent = '';
@@ -5427,7 +5780,7 @@ function playerScreen(name, urlTag) {
       apply(result.data);
     }
   });
-  loadBlock(box, {
+  loadBlock(loadBox, {
     action: 'pollPlayer',
     args: [name, null],
     what: '對戰表',
@@ -5438,33 +5791,127 @@ function playerScreen(name, urlTag) {
 }
 
 /**
- * 參賽者頁的內容：還沒有第 1 輪時說明會自動出現；對戰中是各台正在打的場次，結束後換成最終排名；最後是完整對戰表。
+ * 參賽者頁還沒有第 1 輪時的說明；「各台」與「對戰表」兩個分頁都用這一塊。
+ *
+ * @return {HTMLElement} <div class="empty">
+ */
+function playerNoRound() {
+  return el('div', { className: 'empty' }, [
+    el('div', { className: 'empty-icon' }, [icon('clock')]),
+    el('h2', { className: 'empty-title', text: '還沒有對戰表' }),
+    el('p', { className: 'hint', text: '產生後會自動出現，不用重新掃 QR' }),
+  ]);
+}
+
+/**
+ * 參賽者頁「各台」分頁：每一台正在打的場次；比賽結束後只留一行說明，指去「對戰表」看最終排名。
  *
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
- * @param {{view: string, onView: function(string): void, me: (number|null)}} ui playerScreen 的畫面選擇；
- *   me 是「我的下一場」那個人的序號，例：3；沒輸號碼或查無此號碼時 null
- * @return {HTMLElement} 內容；me 那個人在對戰表上的名字後面標「你」
+ * @param {{me: (number|null)}} ui playerScreen 的畫面選擇；me 是正在看的那個人的序號，例：3；沒輸號碼或查無此號碼時 null
+ * @return {HTMLElement} 內容；me 那個人的名字後面標「你」
  */
-function playerContent(snap, ui) {
+function playerTablesPanel(snap, ui) {
   if (snap.rd.length === 0) {
-    return el('div', { className: 'empty' }, [
-      el('div', { className: 'empty-icon' }, [icon('clock')]),
-      el('h2', { className: 'empty-title', text: '還沒有對戰表' }),
-      el('p', { className: 'hint', text: '產生後會自動出現，不用重新掃 QR' }),
-    ]);
+    return playerNoRound();
+  }
+  if (finalRankingOf(snap) !== null) {
+    return el('p', { className: 'hint phase-note' }, [icon('trophy'), '比賽結束了，各台都沒有在打。最終排名在「對戰表」。']);
+  }
+  const root = el('div', {}, [playerNow(snap)]);
+  markMe(root, ui.me);
+  return root;
+}
+
+/**
+ * 參賽者頁「對戰表」分頁：比賽結束後最上面是最終排名，接著是完整對戰表（列表／樹狀圖）。
+ *
+ * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
+ * @param {{view: string, onView: function(string): void, me: (number|null)}} ui playerScreen 的畫面選擇
+ * @return {HTMLElement} 內容；me 那個人的名字後面標「你」
+ */
+function playerBracketPanel(snap, ui) {
+  if (snap.rd.length === 0) {
+    return playerNoRound();
   }
   const parts = [];
-  const finished = finalRankingOf(snap) !== null;
-  if (finished) {
-    parts.push(el('div', { className: 'notice alert alert-success' }, [icon('trophy'), el('span', { text: '比賽結束，共 ' + snap.rd.length + ' 輪。' })]));
+  if (finalRankingOf(snap) !== null) {
     parts.push(rankingSection(snap));
-  } else {
-    parts.push(playerNow(snap));
   }
   parts.push(playerBracket(snap, ui));
   const root = el('div', {}, parts);
   markMe(root, ui.me);
   return root;
+}
+
+/**
+ * 「我的」分頁卡片底下的資訊（design D14）：有下一場時是我那一台正在打哪一場＋本輪進度；
+ * 輪空、等待下一輪、已淘汰（含可能加打季軍戰、決賽輪已有名次）只有本輪進度；其他狀態沒有東西。
+ *
+ * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
+ * @param {number|null} tag 正在看的號碼，例：7；還沒輸入時 null
+ * @return {Array<HTMLElement>} 要放進卡片底下的元素，可能是 []
+ * ⚠ 輪到自己時不寫「正在打哪一場」：正在打的就是自己這場，卡片已經寫了
+ */
+function playerMineRound(snap, tag) {
+  const ended = finalRankingOf(snap) !== null;
+  const skip = tag === null || snap.rd.length === 0 || ended;
+  if (skip) {
+    return [];
+  }
+  const mine = myStatus(snap, tag);
+  const withProgress = [MINE_NEXT, MINE_BYE, MINE_WAIT, MINE_MAYBE_THIRD, MINE_OUT, MINE_RANKED];
+  if (!withProgress.includes(mine.kind)) {
+    return [];
+  }
+  const latest = snap.rd[snap.rd.length - 1][SNAP_RD.round];
+  const view = roundView(snap, latest);
+  const parts = [];
+  const waiting = mine.kind === MINE_NEXT && mine.ahead > 0;
+  if (waiting) {
+    const table = view.tables.find((t) => t.name === mine.table);
+    const now = tableQueue(table).now;
+    parts.push(el('p', { className: 'p-mine-now' }, [
+      icon('swords'),
+      el('span', { className: 'p-mine-now-table', text: mine.table + '正在打' }),
+      el('span', { text: '第 ' + now.no + ' 場　' + playerLabel(now.a) + ' vs ' + playerLabel(now.b) }),
+    ]));
+  }
+  parts.push(roundProgress(view, roundTitle(view) + ' '));
+  return parts;
+}
+
+/**
+ * 一輪的標題：第幾輪，決賽輪後面加「（決賽）」。
+ *
+ * @param {{round: number}} view roundView 的結果
+ * @return {string} 例：'第 2 輪'、'第 5 輪（決賽）'
+ */
+function roundTitle(view) {
+  let text = '第 ' + view.round + ' 輪';
+  if (isFinalView(view)) {
+    text += '（決賽）';
+  }
+  return text;
+}
+
+/**
+ * 一輪的進度條：有結果的場數／全部場數。
+ *
+ * @param {{round: number, tables: Array}} view roundView 的結果
+ * @param {string} prefix 進度文字前面接的字，例：'第 2 輪 '（文字變成「第 2 輪 3/8 場完成」）；不需要時給 ''
+ * @return {HTMLElement} <div class="p-progress">
+ */
+function roundProgress(view, prefix) {
+  const all = viewMatches(view);
+  const doneCount = all.filter((m) => m.winner !== null).length;
+  // 進度條的最大值與目前值不在 el() 的白名單裡，建好再設
+  const bar = el('progress', { className: 'p-progress-bar', 'aria-label': roundTitle(view) + '有結果的場數' });
+  bar.max = all.length;
+  bar.value = doneCount;
+  return el('div', { className: 'p-progress' }, [
+    bar,
+    el('span', { className: 'num p-progress-text', text: prefix + doneCount + '/' + all.length + ' 場完成' }),
+  ]);
 }
 
 /**
@@ -5477,29 +5924,24 @@ function playerContent(snap, ui) {
 function playerNow(snap) {
   const latest = snap.rd[snap.rd.length - 1][SNAP_RD.round];
   const view = roundView(snap, latest);
-  let roundText = '第 ' + view.round + ' 輪';
-  if (isFinalView(view)) {
-    roundText += '（決賽）';
-  }
+  const roundText = roundTitle(view);
   const all = viewMatches(view);
   const doneCount = all.filter((m) => m.winner !== null).length;
-  // 進度條的最大值與目前值不在 el() 的白名單裡，建好再設
-  const bar = el('progress', { className: 'p-progress-bar', 'aria-label': roundText + '有結果的場數' });
-  bar.max = all.length;
-  bar.value = doneCount;
-  const parts = [
+  // 最上面一塊：輪次、進度條、輪空、整輪打完的說明；各台的卡片接在它後面
+  const summary = el('div', { className: 'block p-now-summary' }, [
     el('div', { className: 'p-now-head' }, [
       el('h2', { id: 'p-now-title', className: 'screen-title', text: '正在打' }),
       el('span', { className: 'p-now-note', text: roundText }),
     ]),
-    el('div', { className: 'p-progress' }, [bar, el('span', { className: 'num p-progress-text', text: doneCount + '/' + all.length + ' 場完成' })]),
-  ];
+    roundProgress(view, ''),
+  ]);
+  const parts = [summary];
   if (view.bye !== null) {
     const byeName = el('span', { 'data-seq': view.bye.seq, text: playerLabel(view.bye) });
-    parts.push(el('p', { className: 'p-now-line' }, [icon('coffee'), el('span', { text: '輪空' }), byeName]));
+    summary.append(el('p', { className: 'p-now-line' }, [icon('coffee'), el('span', { text: '輪空' }), byeName]));
   }
   if (doneCount === all.length) {
-    parts.push(el('p', { className: 'p-now-line' }, [icon('circle-check'), el('span', { text: roundText + '打完了，等下一輪' })]));
+    summary.append(el('p', { className: 'p-now-line' }, [icon('circle-check'), el('span', { text: roundText + '打完了，等下一輪' })]));
   } else {
     const used = view.tables.filter((t) => t.matches.length > 0);
     parts.push(el('div', { className: 'board-tables' }, used.map((t) => playerNowTable(t))));
@@ -5526,7 +5968,7 @@ function playerNowTable(table) {
   if (lineup.now !== null) {
     parts.push(el('ol', { className: 'round-matches' }, [matchItem(lineup.now, true)]));
   }
-  return el('section', { className: 'board-table', 'aria-labelledby': titleId }, parts);
+  return el('section', { className: 'board-table p-now-table', 'aria-labelledby': titleId }, parts);
 }
 
 /**
@@ -5980,6 +6422,7 @@ function playerMine(name, startTag, onTag) {
     el('label', { className: 'form-label', htmlFor: 'p-tag', text: '號碼牌號碼' }),
     el('div', { className: 'p-mine-row' }, [input, submit, cancel]),
     error,
+    el('p', { className: 'form-text hint p-mine-forgot', text: '忘記號碼可以到「對戰表」找自己的名字' }),
   ]);
   const whoName = el('span', { className: 'p-mine-who-name' });
   const change = button('換號碼', { icon: 'pencil', look: 'link' });

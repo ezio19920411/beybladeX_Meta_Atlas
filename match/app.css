@@ -1,60 +1,78 @@
 /*
- * matchPairing 前端樣式：疊在 Bootstrap 5.3.9 上面的淡紫靛藍配色（手機優先）。
+ * matchPairing 前端樣式：疊在 Bootstrap 5.3.9 上面的米白配色、主色可選（手機優先，design D15）。
  * CSP 的 style-src 只准同網站與兩個固定版本的 CDN 樣式表，樣式不能寫在 HTML 裡。
  * 顏色、字級、間距一律取自 :root，不要隨手打數字；Bootstrap 元件的顏色用它自己的 CSS 變數在這裡蓋掉。
  */
 
 :root {
-  /* 淡紫靛藍配色：淡灰紫底、白色卡片、深藍墨水字；靛藍只給主要動作、目前這一步與焦點 */
-  --paper: #f5f5fb;
+  /*
+   * 米白配色（使用者 2026-12-17 參考第五張範例選的）：米白底、白卡片靠淡陰影分開、深色字。
+   * 主色只給主要動作、選中的分頁、目前這一步與焦點；預設墨綠，每台裝置可以換成別的預設色（下面的 [data-accent]，design D15）。
+   * 約束：文字對底色至少 4.5:1，框線、圖示、焦點框至少 3:1
+   */
+  color-scheme: light;
+  --paper: #f3f1ec;
   --card: #ffffff;
-  --card-2: #efeff8;
-  --line: #e2e2ef;
-  --line-soft: #cbcbe0;
-  --line-strong: #84849e; /* 輸入框邊框，對白底 3.6:1 */
-  --ink: #1f1f33;
-  --ink-2: #5a5a75; /* 次要文字，對頁底 6.1:1 */
-  --line-hover: #aeaecb; /* 白底按鈕 hover 時的框線 */
-  --press: #e6e6f3; /* 白底按鈕按下時的底色 */
+  --card-2: #f7f6f2; /* 次要卡片、hover 的底 */
+  --line: #e6e2d9;
+  --line-soft: #dcd8ce; /* 進度條的軌道、捲軸 */
+  --line-strong: #858072; /* 輸入框邊框 */
+  --ink: #1d2420;
+  --ink-2: #5a625d; /* 次要文字 */
+  --line-hover: #b5b0a3; /* 按鈕 hover 時的框線 */
+  --press: #eceae3; /* 按鈕按下時的底色 */
   --field-bg: #ffffff; /* 輸入框底色 */
-  --skeleton: #e6e6f0; /* 載入中的灰條 */
-  --selection: rgba(79, 70, 229, 0.18); /* 選取文字的底色 */
-  --primary: #4f46e5; /* 主要按鈕、頁首方塊、目前這一步 */
-  --primary-hover: #4338ca;
-  --primary-active: #3730a3;
-  --primary-border: #4f46e5;
-  --on-primary: #ffffff; /* 主要按鈕上的字，6.3:1 */
-  --focus: #4f46e5; /* 鍵盤焦點外框，對頁底 5.8:1 */
-  --focus-glow: rgba(79, 70, 229, 0.25); /* 輸入框取得焦點時的光暈 */
-  --icon-tile-bg: #e6e4ff; /* 賽程圖示、空清單圖示的底 */
-  --icon-tile-fg: #3f37c9;
-  --danger: #b3362b;
-  --danger-hover: #9b2c23;
-  --danger-active: #842219;
-  --danger-weak: #ffe4e0;
-  --danger-line: #e9b3ab;
-  --danger-press: #ffd3cc;
-  --danger-glow: rgba(179, 54, 43, 0.2);
+  --skeleton: #ebe8e1; /* 載入中的灰條 */
 
-  /* 標籤的淡色：淡底配同色相深字，對比都在 6:1 以上 */
-  --tone-yellow-bg: #fff3c4;
-  --tone-yellow-fg: #6b5000;
-  --tone-yellow-line: #f0d77e;
-  --tone-mint-bg: #d9f3e6;
-  --tone-mint-fg: #17613f;
-  --tone-mint-line: #a5dcbf;
-  --tone-sky-bg: #e4e7ff;
-  --tone-sky-fg: #3730a3;
-  --tone-pink-bg: #ffe1dc;
-  --tone-pink-fg: #9b2c23;
-  --tone-pink-line: #f6c2b9;
-  --tone-gray-bg: #ececf4;
-  --tone-gray-fg: #51516a;
+  /* 主色（墨綠）：跟下面 [data-accent="green"] 是同一組值，改一邊要一起改 */
+  --selection: rgba(31, 77, 58, 0.18);
+  --primary: #1f4d3a;
+  --primary-hover: #2a6049;
+  --primary-active: #163a2b;
+  --primary-border: #1f4d3a;
+  --on-primary: #ffffff;
+  --focus: #2f7a58;
+  --focus-glow: rgba(47, 122, 88, 0.25);
+  --icon-tile-bg: #e1efd6;
+  --icon-tile-fg: #1f4d3a;
+  --tone-sky-bg: #e7f0ea;
+  --tone-sky-fg: #1f4d3a;
+  --bs-focus-ring-color: rgba(47, 122, 88, 0.3);
 
-  /* 勝者：綠框配淡綠底，「WIN」是實心綠底白字；框線偏深，投影機洗淡後還看得出來 */
-  --win-line: #1f7a47; /* 對白底 5.3:1、對淡綠底 4.5:1 */
-  --win-solid: #17613f;
-  --on-win: #ffffff; /* 實心綠底上的字，7.4:1 */
+  --danger: #b93a2e; /* 錯誤訊息 */
+  --danger-hover: #a03226;
+  --danger-active: #87291f;
+  --danger-weak: #fbeceb;
+  --danger-line: #efc3bd;
+  --danger-press: #f6dad6;
+  --danger-glow: rgba(185, 58, 46, 0.2);
+  --on-danger: #ffffff; /* 紅底按鈕上的字 */
+
+  /* 標籤的底色：同色相的淡底配深色字（正在打那一場的淡底 --tone-sky-* 跟著主色換，在上面） */
+  --tone-yellow-bg: #fbf0d2;
+  --tone-yellow-fg: #6e5200;
+  --tone-yellow-line: #e6cf86;
+  --tone-mint-bg: #e4f2d8;
+  --tone-mint-fg: #2c5a1f;
+  --tone-mint-line: #b6d89b;
+  --tone-pink-bg: #fbe7e4;
+  --tone-pink-fg: #8a2b22;
+  --tone-pink-line: #efbfb8;
+  --tone-gray-bg: #efede8;
+  --tone-gray-fg: #4a514c;
+
+  /* 勝者：綠框配淡綠底，「WIN」是實心深綠底白字 */
+  --win-line: #2f8a55;
+  --win-solid: #25724a;
+  --on-win: #ffffff;
+
+  /*
+   * 立體感（使用者 2026-12-17 選的，參考第二張範例）：卡片與按鈕都是深色細框＋一條實心下緣，像壓克力牌。
+   * --edge 是框線與下緣的顏色；--shadow 是卡片右下的實心邊（往右 2px、往下 4px），按鈕的窄一點寫在最後面的「立體感」一節
+   */
+  --edge: #1d2420;
+  --shadow: 2px 4px 0 var(--edge);
+  --shadow-hover: 3px 6px 0 var(--edge);
 
   --font: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -76,12 +94,8 @@
   --s5: 20px;
   --s6: 24px;
   --s8: 32px;
-  --radius: 10px;
-  --radius-lg: 14px;
-
-  /* 卡片陰影：小位移＋柔和模糊；hover 時浮起來一點 */
-  --shadow: 0 1px 2px rgba(30, 30, 70, 0.06), 0 2px 8px rgba(30, 30, 70, 0.05);
-  --shadow-hover: 0 2px 4px rgba(30, 30, 70, 0.08), 0 6px 16px rgba(30, 30, 70, 0.08);
+  --radius: 12px;
+  --radius-lg: 18px; /* 卡片與區塊：圓角大一點，一塊一塊分得開（參考使用者給的第五張範例） */
 
   /* 手機上可點區域的最小高度 */
   --tap: 44px;
@@ -95,13 +109,281 @@
   --bs-border-color: var(--line);
   --bs-border-radius: var(--radius);
   --bs-border-radius-lg: var(--radius-lg);
-  --bs-link-color-rgb: 31, 31, 51;
-  --bs-link-hover-color-rgb: 31, 31, 51;
-  --bs-focus-ring-color: rgba(79, 70, 229, 0.3);
+  --bs-link-color-rgb: 29, 36, 32;
+  --bs-link-hover-color-rgb: 29, 36, 32;
 
   caret-color: var(--focus);
   scrollbar-color: var(--line-soft) transparent;
   -webkit-text-size-adjust: 100%;
+}
+
+/*
+ * 投影對戰表的深色（design D15）：只在投影對戰表選「深色」時加在 <html> 上（app.js 的 boardScreen），離開對戰表就拿掉。
+ * 中性炭灰底，主色換成同色相的淺色、按鈕上的字改深色；選了別的主色時由下面的 .theme-dark[data-accent] 換掉。
+ */
+html.theme-dark {
+  color-scheme: dark;
+  --paper: #1e2022;
+  --card: #272a2d;
+  --card-2: #303437;
+  --line: #393d41;
+  --line-soft: #4a4f54;
+  --line-strong: #8f969c;
+  --ink: #eceef0;
+  --ink-2: #b3b9be;
+  --line-hover: #697077;
+  --press: #34383c;
+  --field-bg: #222528;
+  --skeleton: #303437;
+  --selection: rgba(143, 209, 168, 0.3);
+  --primary: #8fd1a8;
+  --primary-hover: #a6dcba;
+  --primary-active: #bde6cc;
+  --primary-border: #8fd1a8;
+  --on-primary: #10251a;
+  --focus: #b6e4c6;
+  --focus-glow: rgba(182, 228, 198, 0.3);
+  --icon-tile-bg: #2b4637;
+  --icon-tile-fg: #b6e4c6;
+  --tone-sky-bg: #2a3b33;
+  --tone-sky-fg: #c4e5d1;
+  --bs-focus-ring-color: rgba(182, 228, 198, 0.4);
+  --danger: #f29188;
+  --danger-hover: #f5a69e;
+  --danger-active: #f8bcb6;
+  --danger-weak: #43292a;
+  --danger-line: #7d3f3a;
+  --danger-press: #553232;
+  --danger-glow: rgba(242, 145, 136, 0.3);
+  --on-danger: #2a0e0b;
+  --tone-yellow-bg: #3b3417;
+  --tone-yellow-fg: #ecd37c;
+  --tone-yellow-line: #6b5c24;
+  --tone-mint-bg: #24412f;
+  --tone-mint-fg: #a9dcbb;
+  --tone-mint-line: #3f7053;
+  --tone-pink-bg: #45282b;
+  --tone-pink-fg: #f5aaa4;
+  --tone-pink-line: #7d4044;
+  --tone-gray-bg: #34383c;
+  --tone-gray-fg: #c6ccd1;
+  --win-line: #5fcf8f;
+  --win-solid: #5fcf8f;
+  --on-win: #07170e;
+  --edge: #000000; /* 深色底上用純黑當框線與下緣，看起來是厚度 */
+  --shadow: 2px 4px 0 var(--edge);
+  --shadow-hover: 3px 6px 0 var(--edge);
+  --bs-link-color-rgb: 236, 238, 240;
+  --bs-link-hover-color-rgb: 236, 238, 240;
+}
+
+/*
+ * 主色的 6 個預設色（design D15）：app.js 把選擇寫在 <html data-accent>；選色面板的色塊也帶 data-accent，用 var(--primary) 畫出自己的顏色。
+ * 每個顏色都驗過：按鈕上的字、主色當文字、圖示塊、淡色卡至少 4.5:1，焦點框與進度條至少 3:1（米白底與深色底各一組）
+ */
+
+/* 墨綠 */
+[data-accent="green"] {
+  --selection: rgba(31, 77, 58, 0.18);
+  --primary: #1f4d3a;
+  --primary-hover: #2a6049;
+  --primary-active: #163a2b;
+  --primary-border: #1f4d3a;
+  --on-primary: #ffffff;
+  --focus: #2f7a58;
+  --focus-glow: rgba(47, 122, 88, 0.25);
+  --icon-tile-bg: #e1efd6;
+  --icon-tile-fg: #1f4d3a;
+  --tone-sky-bg: #e7f0ea;
+  --tone-sky-fg: #1f4d3a;
+  --bs-focus-ring-color: rgba(47, 122, 88, 0.3);
+}
+
+.theme-dark[data-accent="green"],
+.theme-dark [data-accent="green"] {
+  --selection: rgba(143, 209, 168, 0.3);
+  --primary: #8fd1a8;
+  --primary-hover: #a6dcba;
+  --primary-active: #bde6cc;
+  --primary-border: #8fd1a8;
+  --on-primary: #10251a;
+  --focus: #b6e4c6;
+  --focus-glow: rgba(182, 228, 198, 0.3);
+  --icon-tile-bg: #2b4637;
+  --icon-tile-fg: #b6e4c6;
+  --tone-sky-bg: #2a3b33;
+  --tone-sky-fg: #c4e5d1;
+  --bs-focus-ring-color: rgba(182, 228, 198, 0.4);
+}
+
+/* 靛藍 */
+[data-accent="indigo"] {
+  --selection: rgba(67, 56, 202, 0.18);
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --primary-active: #312e81;
+  --primary-border: #4338ca;
+  --on-primary: #ffffff;
+  --focus: #4f46e5;
+  --focus-glow: rgba(79, 70, 229, 0.25);
+  --icon-tile-bg: #e6e6fa;
+  --icon-tile-fg: #3730a3;
+  --tone-sky-bg: #eceefd;
+  --tone-sky-fg: #3730a3;
+  --bs-focus-ring-color: rgba(79, 70, 229, 0.3);
+}
+
+.theme-dark[data-accent="indigo"],
+.theme-dark [data-accent="indigo"] {
+  --selection: rgba(165, 180, 252, 0.3);
+  --primary: #a5b4fc;
+  --primary-hover: #b9c4fd;
+  --primary-active: #cdd5fe;
+  --primary-border: #a5b4fc;
+  --on-primary: #151a40;
+  --focus: #c7d2fe;
+  --focus-glow: rgba(199, 210, 254, 0.3);
+  --icon-tile-bg: #2e3466;
+  --icon-tile-fg: #c7d2fe;
+  --tone-sky-bg: #2c3156;
+  --tone-sky-fg: #d4dafe;
+  --bs-focus-ring-color: rgba(199, 210, 254, 0.4);
+}
+
+/* 海軍藍 */
+[data-accent="navy"] {
+  --selection: rgba(30, 58, 95, 0.18);
+  --primary: #1e3a5f;
+  --primary-hover: #27496f;
+  --primary-active: #172e4c;
+  --primary-border: #1e3a5f;
+  --on-primary: #ffffff;
+  --focus: #2f5f8f;
+  --focus-glow: rgba(47, 95, 143, 0.25);
+  --icon-tile-bg: #e2eaf3;
+  --icon-tile-fg: #1e3a5f;
+  --tone-sky-bg: #e8eef5;
+  --tone-sky-fg: #1e3a5f;
+  --bs-focus-ring-color: rgba(47, 95, 143, 0.3);
+}
+
+.theme-dark[data-accent="navy"],
+.theme-dark [data-accent="navy"] {
+  --selection: rgba(156, 194, 234, 0.3);
+  --primary: #9cc2ea;
+  --primary-hover: #b1cfef;
+  --primary-active: #c6dcf4;
+  --primary-border: #9cc2ea;
+  --on-primary: #0f2236;
+  --focus: #bdd7f2;
+  --focus-glow: rgba(189, 215, 242, 0.3);
+  --icon-tile-bg: #243a52;
+  --icon-tile-fg: #bdd7f2;
+  --tone-sky-bg: #26374a;
+  --tone-sky-fg: #cfe1f5;
+  --bs-focus-ring-color: rgba(189, 215, 242, 0.4);
+}
+
+/* 酒紅 */
+[data-accent="wine"] {
+  --selection: rgba(122, 35, 53, 0.18);
+  --primary: #7a2335;
+  --primary-hover: #8c2b40;
+  --primary-active: #621b2a;
+  --primary-border: #7a2335;
+  --on-primary: #ffffff;
+  --focus: #a33a50;
+  --focus-glow: rgba(163, 58, 80, 0.25);
+  --icon-tile-bg: #f5e3e7;
+  --icon-tile-fg: #7a2335;
+  --tone-sky-bg: #f8ebee;
+  --tone-sky-fg: #7a2335;
+  --bs-focus-ring-color: rgba(163, 58, 80, 0.3);
+}
+
+.theme-dark[data-accent="wine"],
+.theme-dark [data-accent="wine"] {
+  --selection: rgba(240, 163, 179, 0.3);
+  --primary: #f0a3b3;
+  --primary-hover: #f4b6c3;
+  --primary-active: #f7c9d3;
+  --primary-border: #f0a3b3;
+  --on-primary: #3a0d17;
+  --focus: #f6c1cc;
+  --focus-glow: rgba(246, 193, 204, 0.3);
+  --icon-tile-bg: #4a2630;
+  --icon-tile-fg: #f6c1cc;
+  --tone-sky-bg: #43272e;
+  --tone-sky-fg: #f8d3db;
+  --bs-focus-ring-color: rgba(246, 193, 204, 0.4);
+}
+
+/* 橘棕 */
+[data-accent="brown"] {
+  --selection: rgba(143, 69, 18, 0.18);
+  --primary: #8f4512;
+  --primary-hover: #a14f17;
+  --primary-active: #743810;
+  --primary-border: #8f4512;
+  --on-primary: #ffffff;
+  --focus: #b85a1c;
+  --focus-glow: rgba(184, 90, 28, 0.25);
+  --icon-tile-bg: #f8e8da;
+  --icon-tile-fg: #7d3c0e;
+  --tone-sky-bg: #fbefe4;
+  --tone-sky-fg: #7d3c0e;
+  --bs-focus-ring-color: rgba(184, 90, 28, 0.3);
+}
+
+.theme-dark[data-accent="brown"],
+.theme-dark [data-accent="brown"] {
+  --selection: rgba(240, 176, 122, 0.3);
+  --primary: #f0b07a;
+  --primary-hover: #f4c195;
+  --primary-active: #f7d2b0;
+  --primary-border: #f0b07a;
+  --on-primary: #3a1d05;
+  --focus: #f6c9a0;
+  --focus-glow: rgba(246, 201, 160, 0.3);
+  --icon-tile-bg: #4a3221;
+  --icon-tile-fg: #f6c9a0;
+  --tone-sky-bg: #433024;
+  --tone-sky-fg: #f8d9bd;
+  --bs-focus-ring-color: rgba(246, 201, 160, 0.4);
+}
+
+/* 藍綠 */
+[data-accent="teal"] {
+  --selection: rgba(19, 94, 99, 0.18);
+  --primary: #135e63;
+  --primary-hover: #1a7177;
+  --primary-active: #0f4b4f;
+  --primary-border: #135e63;
+  --on-primary: #ffffff;
+  --focus: #1f8a91;
+  --focus-glow: rgba(31, 138, 145, 0.25);
+  --icon-tile-bg: #dcefef;
+  --icon-tile-fg: #135e63;
+  --tone-sky-bg: #e5f2f2;
+  --tone-sky-fg: #135e63;
+  --bs-focus-ring-color: rgba(31, 138, 145, 0.3);
+}
+
+.theme-dark[data-accent="teal"],
+.theme-dark [data-accent="teal"] {
+  --selection: rgba(127, 208, 212, 0.3);
+  --primary: #7fd0d4;
+  --primary-hover: #99dadd;
+  --primary-active: #b3e4e6;
+  --primary-border: #7fd0d4;
+  --on-primary: #0b2a2c;
+  --focus: #a8e0e3;
+  --focus-glow: rgba(168, 224, 227, 0.3);
+  --icon-tile-bg: #1f4446;
+  --icon-tile-fg: #a8e0e3;
+  --tone-sky-bg: #233c3e;
+  --tone-sky-fg: #c2e9eb;
+  --bs-focus-ring-color: rgba(168, 224, 227, 0.4);
 }
 
 /* hidden 屬性一定要藏得住，不被下面的 display 規則蓋掉 */
@@ -147,7 +429,7 @@ body {
 .page-head {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto; /* 站名｜賽程頁的目錄鈕｜選色鈕 */
   align-items: center;
   column-gap: var(--s3);
   margin: var(--s2) 0 var(--s6);
@@ -170,15 +452,113 @@ body {
  * 目前賽程的名稱：自己獨立一行，從最左邊開始、整條寬度都能用，名稱長時在這一行換行。
  * 小一號灰字、不加粗、跟方塊拉開一段，跟站名一眼分得出是不同的東西（使用者 2026-12-16 要求）
  */
-.page-head-event {
+/* 頁首第二列：左邊賽程名稱、右邊最後更新時間，放不下時時間換到下一行 */
+.page-head-sub {
   grid-row: 2;
   grid-column: 1 / -1;
-  margin: var(--s2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s3);
+  margin-top: var(--s2);
+}
+
+/* 賽程名稱藏起來、時間也是空的（賽程清單這類畫面）：整列不佔位置 */
+.page-head-sub:not(:has(> .page-head-event:not([hidden]), > .page-head-stamp:not(:empty))) {
+  display: none;
+}
+
+.page-head-stamp {
+  margin: 0 0 0 auto;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+.page-head-stamp:empty {
+  display: none;
+}
+
+.page-head-event {
+  margin: 0;
   font-size: var(--t-sm);
   font-weight: 500;
   line-height: 1.4;
   color: var(--ink-2);
   overflow-wrap: anywhere;
+}
+
+/*
+ * 選色鈕（design D15）：頁首第一列最右邊的圓鈕；照圖五是白色圓、沒有框線也沒有陰影。
+ * 多一個 .btn 提高權重：後面的 .btn 共用規則同權重，會蓋掉這裡的圓角、display 與 padding
+ */
+.btn.accent-toggle {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--ink-2);
+  --bs-btn-bg: var(--card);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--card-2);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--press);
+  grid-row: 1;
+  grid-column: 3;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* 面板打開時：底色加深一階，沒有框線可以加粗，用底色表示「開著」 */
+.accent-toggle[aria-expanded="true"] {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--press);
+}
+
+/* 展開的 6 顆色塊：頁首最下面一列、整條寬度，手機一排三顆 */
+.accent-panel {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+/* 色塊：整顆可點的大按鈕，左邊圓點是那個顏色；選中的那顆框線加粗、字變粗 */
+.accent-option {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--card);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--card-2);
+  --bs-btn-hover-border-color: var(--line-hover);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--press);
+  --bs-btn-active-border-color: var(--line-hover);
+  justify-content: flex-start;
+  gap: var(--s2);
+  min-height: var(--tap);
+  border-radius: 999px;
+}
+
+.accent-option[aria-pressed="true"] {
+  --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-border-color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* 圓點的顏色：自己身上的 data-accent 換掉 --primary（app.css 上面的 [data-accent] 規則） */
+.accent-swatch {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--primary);
+  border-radius: 999px;
 }
 
 /* 有按鈕時（賽程頁）標題列捲動時黏在畫面最上面；底色跟頁面一樣，蓋住捲上去的內容 */
@@ -205,13 +585,12 @@ body {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--tap); /* 跟右上角的選色鈕一樣大，頁首左右對稱 */
+  height: var(--tap);
   font-size: var(--t-lg);
   color: var(--on-primary);
   background: var(--primary);
-  border-radius: 8px;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08), var(--shadow);
+  border-radius: 999px; /* 照圖五：頁首左右兩顆都是圓形、沒有陰影 */
 }
 
 .screen-title {
@@ -314,16 +693,16 @@ body {
 }
 
 .btn-danger {
-  --bs-btn-color: #fff;
+  --bs-btn-color: var(--on-danger);
   --bs-btn-bg: var(--danger);
   --bs-btn-border-color: var(--danger);
-  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-color: var(--on-danger);
   --bs-btn-hover-bg: var(--danger-hover);
   --bs-btn-hover-border-color: var(--danger-hover);
-  --bs-btn-active-color: #fff;
+  --bs-btn-active-color: var(--on-danger);
   --bs-btn-active-bg: var(--danger-active);
   --bs-btn-active-border-color: var(--danger-active);
-  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-color: var(--on-danger);
   --bs-btn-disabled-bg: var(--danger);
   --bs-btn-disabled-border-color: var(--danger);
 }
@@ -387,11 +766,7 @@ body {
   min-height: var(--tap);
   font-size: var(--t-base);
   background-color: var(--field-bg);
-  border-color: var(--line-strong);
-}
-
-.form-control:hover:not(:disabled):not(:focus) {
-  border-color: var(--ink-2);
+  border: 1.5px solid var(--edge); /* 跟旁邊的按鈕同一種框線 */
 }
 
 /* Bootstrap 的 :focus 會改用 --bs-body-bg（這裡是紙色），底色要另外留白 */
@@ -529,7 +904,7 @@ body {
  */
 @media (max-width: 47.98rem) {
   .has-app-bar {
-    --app-bar-h: 3.5rem;
+    --app-bar-h: 4rem;
     --app-bar-bottom: env(safe-area-inset-bottom, 0px);
     /* 內容的最後一段不能被底部列蓋住 */
     padding-bottom: calc(var(--app-bar-h) + var(--app-bar-bottom));
@@ -1444,8 +1819,8 @@ fieldset.field {
 /* 最終排名：左邊名次、右邊名字（並列第三時兩個人接在同一格）；名字長時在自己那一格換行 */
 .ranking-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--s2);
-  max-width: 28rem;
   margin: 0 0 var(--s6);
   padding: 0;
   list-style: none;
@@ -1471,10 +1846,9 @@ fieldset.field {
   overflow-wrap: anywhere;
 }
 
-/* 冠軍那一列用薄荷綠，跟「WIN」標籤同一種顏色 */
+/* 冠軍那一列用薄荷綠底，跟「WIN」標籤同一種顏色；框線跟其他名次一樣 */
 .ranking-item:first-child {
   background: var(--tone-mint-bg);
-  border-color: var(--tone-mint-line);
 }
 
 /* 一行提示：圖示在左，文字長時在圖示右邊換行 */
@@ -1605,11 +1979,7 @@ fieldset.field {
 /* ===== 裁判頁 ===== */
 
 /* 最上面一行：最後更新時間 */
-.ref-updated {
-  margin: 0 0 var(--s4);
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
+/* 裁判頁的最後更新時間：放在頁首賽程名稱同一行，樣式在 .page-head-stamp */
 
 /* 失效、還沒有對戰表的說明卡：標題是 h2，字級跟其他空狀態一樣 */
 .empty > h2.empty-title {
@@ -1701,8 +2071,9 @@ fieldset.field {
 }
 
 /* 選中那一台：一張卡片，正在打、排隊、已有結果依序往下 */
+/* 照第三張範例：內距放寬、台名大字在左上、「換台」在右上，段落標題是小標籤 */
 .ref-table {
-  padding: var(--s3) var(--s4) var(--s2);
+  padding: var(--s5) var(--s5) var(--s3);
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1711,14 +2082,16 @@ fieldset.field {
 
 .ref-table-title {
   margin: 0 0 var(--s2);
-  font-size: var(--t-lg);
+  font-size: var(--t-2xl);
   font-weight: 700;
+  line-height: 1.15;
 }
 
 .ref-sub-title {
-  margin: var(--s3) 0 var(--s1);
-  font-size: var(--t-sm);
-  font-weight: 700;
+  margin: var(--s4) 0 var(--s1);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--ink-2);
 }
 
@@ -1839,13 +2212,35 @@ fieldset.field {
   margin: var(--s2) 0;
 }
 
-/* 已有結果：卡片裡的摺疊列，跟上面的場次用細線隔開 */
-.ref-table > .fold {
+/* 還有 N 場排隊、已有結果：卡片裡的摺疊列，跟上面的場次用細線隔開；比賽結束後「已有結果」直接放在這一輪底下 */
+.ref-table > .fold,
+.ref-round > .fold {
   margin-top: var(--s3);
 }
 
-.ref-table > .fold .ref-sub-title {
+.ref-table > .fold .ref-sub-title,
+.ref-round > .fold .ref-sub-title {
   margin: 0;
+}
+
+/* 台名在左、「換台」在右 */
+.ref-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+
+.ref-table-head > .ref-table-title {
+  margin: 0;
+}
+
+.ref-switch {
+  flex: none;
+  min-height: 2.25rem;
+  padding-inline: var(--s3);
+  font-size: var(--t-sm);
 }
 
 /* 電腦版的「重新整理」在內容底下，跟上面的摺疊列留一段距離；手機版它固定在底部列，這段距離不影響 */
@@ -1853,22 +2248,179 @@ fieldset.field {
   margin-top: var(--s6);
 }
 
-/* 手機版底部列只有「重新整理」一顆：佔滿整條，不留返回鈕的位置 */
+/* ===== 分頁列（參賽者頁、裁判頁，design D14） ===== */
+
+/* 電腦版（寬度 768px 以上）：標題下面一排等寬的大按鈕，選中的那顆整塊實心靛藍 */
+.app-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s2);
+  margin: 0 0 var(--s4);
+}
+
+.app-tab {
+  --bs-btn-border-radius: 999px;
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--card);
+  --bs-btn-border-color: var(--line-soft);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--card-2);
+  --bs-btn-hover-border-color: var(--line-hover);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--press);
+  --bs-btn-active-border-color: var(--line-hover);
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  font-weight: 600;
+}
+
+.app-tab[aria-selected="true"] {
+  --bs-btn-color: var(--on-primary);
+  --bs-btn-bg: var(--primary);
+  --bs-btn-border-color: var(--primary-border);
+  --bs-btn-hover-color: var(--on-primary);
+  --bs-btn-hover-bg: var(--primary-hover);
+  --bs-btn-hover-border-color: var(--primary-hover);
+  --bs-btn-active-color: var(--on-primary);
+  --bs-btn-active-bg: var(--primary-active);
+  --bs-btn-active-border-color: var(--primary-active);
+}
+
+/* 靛藍底上，靛藍的焦點外框看不到，改成白色 */
+.app-tab[aria-selected="true"]:focus-visible {
+  outline-color: var(--on-primary);
+}
+
+/*
+ * 手機版：分頁排在底部列左邊，最右邊一格是「重新整理」，每格一樣寬。
+ * --app-bar-cell 是一格的寬度：2 個分頁＋重新整理是三等分，3 個分頁＋重新整理是四等分。
+ */
 @media (max-width: 47.98rem) {
-  .has-app-bar > .app-bar-actions.is-solo {
-    left: 0;
-    width: 100%;
+  .has-tabs-2 {
+    --app-bar-cell: calc(100% / 3);
   }
+
+  .has-tabs-3 {
+    --app-bar-cell: 25%;
+  }
+
+  .has-app-bar > .app-tabs {
+    position: fixed;
+    bottom: var(--app-bar-bottom);
+    left: 0;
+    z-index: 1031;
+    gap: 0;
+    width: calc(100% - var(--app-bar-cell));
+    height: var(--app-bar-h);
+    margin: 0;
+  }
+
+  .has-tabs > .app-bar-actions {
+    width: var(--app-bar-cell);
+  }
+
+  /* 跟底部列的其他按鈕一樣：圖示在上、小字在下，填滿整格；選中的那格整塊實心靛藍 */
+  .app-tab {
+    --bs-btn-color: var(--ink-2);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--primary-active);
+    --bs-btn-active-bg: var(--press);
+    --bs-btn-active-border-color: transparent;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    min-height: 0;
+    padding: var(--s1) var(--s2);
+    font-size: var(--t-xs);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .app-tab .icon {
+    box-sizing: content-box; /* 膠囊的內距加在圖示外面，圖示本身不縮小 */
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+  }
+
+  /* 選中的那格：整格不塗色，只有圖示包進一顆實心膠囊、字變粗（參考使用者給的第五張範例），整格照樣可以點 */
+  .app-tab[aria-selected="true"] {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--press);
+    --bs-btn-active-border-color: transparent;
+    font-weight: 700;
+  }
+
+  .app-tab[aria-selected="true"] .icon {
+    color: var(--on-primary);
+    background: var(--primary);
+  }
+
+  /* 整格不再是實心色，焦點框用回一般的顏色 */
+  .app-tab[aria-selected="true"]:focus-visible {
+    outline-color: var(--focus);
+  }
+
+  /* 整格貼著螢幕邊緣，focus 框往內縮才不會被切掉 */
+  .app-tab:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+/* ===== 區塊（參賽者頁、裁判頁的分頁內容，參考使用者給的第五張範例） ===== */
+
+/* 一塊有底色的卡片：同一件事的東西收在一起，塊與塊之間留距離 */
+.block,
+.p-mine-round,
+.p-mine-form {
+  margin: 0 0 var(--s2);
+  padding: var(--s5);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+/*
+ * 輪次資訊那一塊（各台、裁判登記）：用 gap 排，子元素不留自己的上下距離；
+ * 選台按鈕藏起來時不佔位置，也不會留下前一行的下邊距
+ */
+.p-now-summary,
+.ref-round-summary {
+  display: grid;
+  gap: var(--s3);
+}
+
+/* 多一個 .block 提高權重：.p-now-head、.p-progress 這些規則寫在後面，同權重會蓋掉這裡 */
+.block.p-now-summary > *,
+.block.ref-round-summary > * {
+  margin: 0;
+}
+
+/* 區塊裡最後一樣東西不留下方空白，上下內距才會一樣 */
+.block > :last-child,
+.p-mine-round > :last-child,
+.p-mine-form > :last-child {
+  margin-bottom: 0;
 }
 
 /* ===== 參賽者頁 ===== */
 
 /* 最上面一行：最後更新時間 */
-.p-updated {
-  margin: 0 0 var(--s4);
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
+/* 參賽者頁的最後更新時間：放在頁首賽程名稱同一行，樣式在 .page-head-stamp */
 
 .p-mine,
 .p-now,
@@ -1882,7 +2434,7 @@ fieldset.field {
   margin-bottom: var(--s3);
 }
 
-/* 號碼欄、「查看我的下一場」、「取消」同一行；號碼只有幾位數，欄位不用撐滿；太窄時按鈕換到下一行 */
+/* 號碼欄、「查看我的下一場」、「取消」同一行；號碼欄吃掉剩下的寬度，右邊不留空；太窄時按鈕換到下一行 */
 .p-mine-row {
   display: flex;
   flex-wrap: wrap;
@@ -1890,7 +2442,7 @@ fieldset.field {
 }
 
 .p-mine-row > .form-control {
-  flex: 0 1 7rem;
+  flex: 1 1 7rem;
   min-width: 0;
 }
 
@@ -1922,11 +2474,12 @@ fieldset.field {
 }
 
 /* 狀態卡片：圖示配大字是「現在要做什麼」，其他都比它小；整張卡片的字、圖示、圓點都用同一個顏色 */
+/* 照第三張範例的大卡：大標題在左上、圖示在右上的圓圈裡，台／對手／場次排成底部一排 */
 .p-mine-card {
   display: grid;
-  gap: var(--s3);
+  gap: var(--s4);
   margin-top: var(--s2);
-  padding: var(--s4);
+  padding: var(--s5);
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1940,27 +2493,35 @@ fieldset.field {
 
 .p-mine-head {
   display: flex;
-  align-items: center;
+  flex-direction: row-reverse; /* DOM 是圖示在前，畫面上放到右邊 */
+  align-items: center; /* 標題跟右邊圓圈上下置中，只有標題一行的卡片（冠軍）上下空白才會一樣 */
+  justify-content: space-between;
   gap: var(--s3);
 }
 
+/* 右上角的圓圈：底色取卡片文字色的淡色，淡色卡、實心卡都看得到 */
 .p-mine-head > .icon {
+  box-sizing: content-box;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.625rem;
+  background: rgba(127, 127, 127, 0.15);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 999px;
 }
 
 .p-mine-title {
-  font-size: var(--t-xl);
+  font-size: var(--t-3xl);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.15;
 }
 
-/* 輪到你時的「請到 2 號台」：整頁最大的字 */
+/* 輪到你時的「請到 2 號台」：跟標題一樣大，是整頁最醒目的字 */
 .p-mine-go {
-  font-size: var(--t-2xl);
+  font-size: var(--t-3xl);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 /* 排隊圓點：前面每一場一個淡點，最後是實心的「你」 */
@@ -1998,17 +2559,20 @@ fieldset.field {
   font-weight: 600;
 }
 
-/* 台、對手、場次：左邊小標籤、右邊值，一行一項 */
+/* 台、對手、場次：照第三張的「3:00 PM / Start」排成底部一排，值在上、小標籤在下 */
 .p-mine-facts {
-  display: grid;
-  gap: var(--s1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s5);
 }
 
+/* 每一項照內容寬度排，放不下時整項換到下一行，值本身不從中間折斷 */
 .p-mine-facts > div {
-  display: grid;
-  grid-template-columns: 3em minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--s2);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse; /* DOM 是 dt 在前（讀螢幕軟體先念標籤），畫面上標籤放到值的下面 */
+  gap: 2px;
 }
 
 .p-mine-facts dt {
@@ -2019,7 +2583,9 @@ fieldset.field {
 
 .p-mine-facts dd {
   margin: 0;
+  font-size: var(--t-lg);
   font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -2028,11 +2594,10 @@ fieldset.field {
   overflow-wrap: anywhere;
 }
 
-/* 輪到你了：整張實心靛藍，是這一頁最醒目的東西 */
+/* 輪到你了：整張實心主色，是這一頁最醒目的東西；框線跟其他卡片一樣是 --edge */
 .p-mine-card.is-turn {
   color: var(--on-primary);
   background: var(--primary);
-  border-color: var(--primary-border);
 }
 
 /* 還在排隊：跟「正在打」那一場同一個淡靛藍 */
@@ -2041,21 +2606,15 @@ fieldset.field {
   background: var(--tone-sky-bg);
 }
 
-/* 有名次：跟樹狀圖的冠軍格一樣淡綠底綠框，名次再放大一階 */
+/* 有名次：跟樹狀圖的冠軍格一樣淡綠底；名次字級跟其他狀態的標題一樣大 */
 .p-mine-card.is-ranked {
   color: var(--tone-mint-fg);
   background: var(--tone-mint-bg);
-  border: 2px solid var(--win-line);
-}
-
-.p-mine-card.is-ranked .p-mine-title {
-  font-size: var(--t-2xl);
 }
 
 .p-mine-card.is-unknown {
   color: var(--tone-yellow-fg);
   background: var(--tone-yellow-bg);
-  border-color: var(--tone-yellow-line);
 }
 
 /* 對戰表與樹狀圖上的「你」：跟排隊圓點的「你」同一個樣子，緊接在名字後面，比分與 WIN 照樣靠右 */
@@ -2082,6 +2641,34 @@ fieldset.field {
 }
 
 /* ----- 正在打 ----- */
+
+/* 號碼欄底下的一行說明：忘記號碼去哪裡找 */
+.p-mine-forgot {
+  margin: var(--s2) 0 0;
+}
+
+/* 「我的」卡片底下：我那一台正在打哪一場、本輪進度 */
+.p-mine-round {
+  margin-top: var(--s3);
+  margin-bottom: 0;
+}
+
+.p-mine-round:empty {
+  display: none;
+}
+
+.p-mine-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin: 0 0 var(--s2);
+  overflow-wrap: anywhere;
+}
+
+.p-mine-now-table {
+  font-weight: 700;
+}
 
 /* 「正在打」與「第 2 輪」同一行 */
 .p-now-head {
@@ -2161,6 +2748,62 @@ fieldset.field {
 
 .p-now-table-head > .board-table-title {
   margin: 0;
+}
+
+/*
+ * 各台的一台：照第三張範例右邊的卡排成左右兩欄。
+ * 左欄上面是小標籤「後面還有 N 場」、下面是大字台名；右欄隔一條線放正在打的那一場
+ */
+.board-table.p-now-table {
+  display: grid;
+  grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+  column-gap: var(--s4);
+  padding: var(--s5);
+}
+
+.p-now-table > .p-now-table-head {
+  flex-direction: column-reverse; /* DOM 是台名在前，畫面上標籤放到台名上面 */
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--s1);
+  margin: 0;
+}
+
+.p-now-table .board-table-title {
+  font-size: var(--t-2xl);
+  line-height: 1.15;
+}
+
+/* 整台打完時沒有右欄，台名那一欄佔滿 */
+.p-now-table > .p-now-table-head:last-child {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.p-now-table > .round-matches {
+  padding-left: var(--s4);
+  border-left: 1px solid var(--line);
+}
+
+/* 右欄只有一場：淡色底收在右欄裡、圓角，不往外撐到卡片邊緣 */
+.p-now-table .round-match,
+.p-now-table .round-match.is-now {
+  margin-inline: 0;
+  padding: var(--s2) var(--s3);
+  border-top: 0;
+  border-radius: var(--radius);
+}
+
+/* 右欄窄：「第 3 場　正在打」改成名字上面一行小標籤（像第三張的「3 pm」），名字用滿整欄寬度 */
+.p-now-table .round-match {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s1);
+}
+
+.p-now-table .round-match-no {
+  flex-direction: row;
+  gap: var(--s2);
+  line-height: 1.4;
 }
 
 .p-bracket > .screen-title {
@@ -2262,14 +2905,14 @@ fieldset.field {
 
 @media (min-width: 48rem) {
   .qr-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 並排時兩張一樣高 */
   }
 }
 
 /* 卡片裡由上往下：標題、說明、QR、按鈕；按鈕撐滿卡片寬度好按 */
 .qr-card {
   display: grid;
+  align-content: start; /* 卡片被撐高時多的空間留在底下，不平分到每一列 */
   gap: var(--s3);
   padding: var(--s4);
   background: var(--card);
@@ -2357,8 +3000,8 @@ fieldset.field {
 
 /* 正在打的那一場：淡靛藍底並把左右撐到卡片邊緣，遠遠就看得出各台打到哪裡 */
 .round-match.is-now {
-  margin-inline: calc(-1 * var(--s4));
-  padding-inline: var(--s4);
+  margin-inline: calc(-1 * var(--s5)); /* 跟 .board-table 左右內距一樣寬 */
+  padding-inline: var(--s5);
   background: var(--tone-sky-bg);
 }
 
@@ -2376,11 +3019,7 @@ fieldset.field {
   margin-bottom: var(--s4);
 }
 
-.board-updated {
-  margin: 0 0 0 auto;
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
+/* 投影對戰表的最後更新時間：放在頁首賽程名稱同一行，樣式在 .page-head-stamp */
 
 /* 看法切換：兩顆大按鈕黏成一組，選中的那顆實心靛藍 */
 .board-switch {
@@ -2456,17 +3095,17 @@ fieldset.field {
   margin: 0 0 var(--s3);
 }
 
-/* 各台一張卡片，螢幕夠寬就並排；靠上對齊，場次少的台不會被撐高 */
+/* 各台一張卡片，螢幕夠寬就並排、台數少時撐滿整列；靠上對齊，場次少的台不會被撐高 */
 .board-tables {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   align-items: start;
-  gap: var(--s3);
+  gap: var(--s2); /* 照第三張範例：卡片之間只留一條窄縫 */
 }
 
 /* 底部不留 padding：最後一場是正在打時，淡靛藍底要貼到卡片底（圓角由 overflow 裁掉） */
 .board-table {
-  padding: 0 var(--s4);
+  padding: var(--s1) var(--s5) var(--s2);
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--line);
@@ -2476,8 +3115,9 @@ fieldset.field {
 
 .board-table-title {
   margin: var(--s3) 0 var(--s2);
-  font-size: var(--t-base);
+  font-size: var(--t-xl);
   font-weight: 700;
+  line-height: 1.2;
 }
 
 /* 最新一輪字放大：遠處看投影也認得出名字；場次欄的行高跟著放大，才會跟兩邊的人對齊 */
@@ -2486,7 +3126,7 @@ fieldset.field {
 }
 
 .board-round.is-latest .board-table-title {
-  font-size: var(--t-lg);
+  font-size: var(--t-2xl);
 }
 
 .board-round.is-latest .round-side {
@@ -2501,7 +3141,7 @@ fieldset.field {
 /* 投影機的寬度（1200px 以上）：最新一輪再放大一階，卡片也跟著加寬 */
 @media (min-width: 75rem) {
   .board-round.is-latest .board-tables {
-    grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
   }
 
   .board-round.is-latest .board-table-title {
@@ -2524,10 +3164,6 @@ fieldset.field {
 
   .board .ranking-item {
     font-size: var(--t-2xl);
-  }
-
-  .board .ranking-list {
-    max-width: 48rem;
   }
 }
 
@@ -3033,4 +3669,111 @@ div.checkin-item[data-checked="true"] .badge {
   a.event-item:hover {
     transform: none;
   }
+}
+
+/* ===== 立體感（使用者 2026-12-17 選的：深色細框＋實心下緣，參考第二張範例） ===== */
+
+/* 卡片：框線換成 --edge，下緣是 --shadow；有底色的卡片（輪到你、名次、冠軍列）只換底色，框線一樣 */
+.block,
+.p-mine-round,
+.p-mine-form,
+.p-mine-card,
+.board-table,
+.ref-table,
+.note-card,
+.event-item,
+.account-item,
+.stat,
+.round-table-fold,
+.ranking-item,
+.ref-pick,
+.qr-card {
+  border: 1.5px solid var(--edge);
+  box-shadow: var(--shadow);
+}
+
+/* 按鈕：同樣的框線＋窄一點的右下邊，按下去時往右下沉，像實體按鍵 */
+.btn-primary,
+.btn-outline-secondary,
+.btn-outline-danger,
+.btn-danger,
+.accent-option,
+.ref-table-btn {
+  --bs-btn-border-width: 1.5px;
+  --bs-btn-border-color: var(--edge);
+  --bs-btn-hover-border-color: var(--edge);
+  --bs-btn-active-border-color: var(--edge);
+  --bs-btn-disabled-border-color: var(--edge);
+  box-shadow: 2px 3px 0 var(--edge);
+  transition: background-color 150ms ease-out, color 150ms ease-out, transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+
+/* :is() 讓權重跟 .btn:focus-visible 一樣、寫在後面才蓋得掉它的 box-shadow: none */
+:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .accent-option, .ref-table-btn):focus-visible {
+  box-shadow: 2px 3px 0 var(--edge);
+}
+
+:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .accent-option, .ref-table-btn):active:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 var(--edge);
+}
+
+/* 分段按鈕組（列表／樹狀圖、淺色／深色）：整組一個下緣，按鈕之間共用框線 */
+.board-switch {
+  border-radius: var(--radius);
+  box-shadow: 2px 3px 0 var(--edge);
+}
+
+.board-switch .btn,
+.board-switch .btn[aria-pressed="true"] {
+  --bs-btn-border-width: 1.5px;
+  --bs-btn-border-color: var(--edge);
+  --bs-btn-hover-border-color: var(--edge);
+  --bs-btn-active-border-color: var(--edge);
+}
+
+.board-switch .btn + .btn {
+  margin-left: -1.5px;
+}
+
+@media (min-width: 48rem) {
+  /* 電腦版的分頁列是一排按鈕：跟其他按鈕一樣的框線，但不加陰影（使用者 2026-12-17：頁首與分頁列不要陰影） */
+  .app-tab {
+    --bs-btn-border-width: 1.5px;
+    --bs-btn-border-color: var(--edge);
+    --bs-btn-hover-border-color: var(--edge);
+    --bs-btn-active-border-color: var(--edge);
+  }
+}
+
+@media (max-width: 47.98rem) {
+  /* 手機底部列：選中那格的膠囊有框線、不加陰影（使用者 2026-12-17：頁首與分頁列不要陰影） */
+  .app-tab[aria-selected="true"] .icon {
+    border: 1.5px solid var(--edge);
+  }
+
+  /* 底部列其他按鈕是透明的，按下去不往下沉、不出現下緣 */
+  .app-bar-back .btn:active,
+  .app-bar-actions .btn:active,
+  .app-bar-back .btn:focus-visible,
+  .app-bar-actions .btn:focus-visible {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/*
+ * 頁首工具列的按鈕（賽程頁的「目錄」）：照圖五，白底膠囊、沒有框線也沒有陰影，按下去不下沉。
+ * 多一層 .page-head-tools 提高權重，才蓋得過上面按鈕清單的框線、陰影與按下的位移
+ */
+.page-head-tools .btn,
+.page-head-tools .btn:focus-visible,
+.page-head-tools .btn:active:not(:disabled) {
+  --bs-btn-border-width: 0;
+  --bs-btn-bg: var(--card);
+  --bs-btn-hover-bg: var(--card-2);
+  --bs-btn-active-bg: var(--press);
+  border-radius: 999px;
+  box-shadow: none;
+  transform: none;
 }
