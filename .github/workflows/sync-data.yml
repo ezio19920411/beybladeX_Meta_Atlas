@@ -45,6 +45,7 @@ jobs:
           if [ -d radar ]; then
             cp -R radar _site/radar
           fi
+          cp -R match _site/match
           touch _site/.nojekyll
           if compgen -G "data/*.json" > /dev/null; then
             cp data/*.json _site/data/

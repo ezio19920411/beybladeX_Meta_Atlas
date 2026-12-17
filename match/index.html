@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    CSP：script 只准自己與兩個固定版本的 CDN 函式庫；style 只准自己與固定版本的 Bootstrap 樣式表；
+    圖片准 data:（Bootstrap 的勾選框、下拉箭頭與 app.css 的錯誤圖示是內嵌 SVG）；連線只准 GAS 的兩個網域。
+    圖示是內嵌在 app.js 的 Lucide SVG（授權見 LICENSE-lucide.txt），不從 CDN 載入。
+    升級函式庫時這裡要跟 app.js 的 LIBRARY_URLS 一起改；升級樣式表時這裡、下面的 <link> 與 integrity 一起改（run-checks.mjs 會比對）。
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js; style-src 'self' https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- 裁判網址帶通行碼，不讓它經由 Referer 傳到別的網站 -->
+  <meta name="referrer" content="no-referrer">
+  <title>賽事配對</title>
+  <!-- integrity 是檔案內容的 sha384：CDN 上的檔案被換掉時瀏覽器會拒絕套用 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <!-- app.css 放最後，才蓋得過 Bootstrap 的預設配色 -->
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- 三種畫面都在這個檔案，app.js 依網址參數 v 只顯示其中一個（design D1） -->
+  <main class="page">
+    <section id="view-op" class="view" data-view="op" hidden>
+      <!-- 標題列：右邊的空位給目錄鈕，只有賽程頁會放東西進去（app.js 的 setHeadTools）；
+           站名底下那一行是目前賽程的名稱，賽程頁、號碼對照表、對戰表才顯示（app.js 的 setHeadEvent） -->
+      <div id="op-head" class="page-head">
+        <h1 class="page-title"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg></span>賽事配對</h1>
+        <div id="op-head-tools" class="page-head-tools"></div>
+        <p id="op-head-event" class="page-head-event" hidden></p>
+      </div>
+      <div id="op-body"></div>
+    </section>
+
+    <section id="view-ref" class="view" data-view="ref" hidden>
+      <!-- 站名底下那一行是網址裡的賽程名稱（app.js 的 startRef） -->
+      <div class="page-head">
+        <h1 class="page-title"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>裁判登記</h1>
+        <p id="ref-head-event" class="page-head-event" hidden></p>
+      </div>
+      <div id="ref-body"></div>
+    </section>
+
+    <section id="view-p" class="view" data-view="p" hidden>
+      <!-- 站名底下那一行是網址裡的賽程名稱（app.js 的 startPlayer） -->
+      <div class="page-head">
+        <h1 class="page-title"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg></span>賽況</h1>
+        <p id="p-head-event" class="page-head-event" hidden></p>
+      </div>
+      <div id="p-body"></div>
+    </section>
+
+    <!-- 沒開 JavaScript 時唯一看得到的內容；app.js 啟動後會把它藏起來 -->
+    <p id="boot-message" class="boot-message">頁面載入中…如果一直停在這裡，請確認瀏覽器有開啟 JavaScript。</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
