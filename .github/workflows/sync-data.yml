@@ -65,12 +65,16 @@ jobs:
             cp _site/data/*.json data/
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            # 先對齊遠端最新 main，避免執行期間有人 push 或 Re-run 舊 commit 時被拒
+            git fetch origin main
+            # HEAD 與暫存區移到遠端最新；工作區檔案不動，只會 commit 下面 add 的快照
+            git reset origin/main
             git add data/*.json
             if git diff --cached --quiet; then
               echo "No snapshot changes to commit."
             else
               git commit -m "chore: update Beyblade X data snapshots"
-              git push
+              git push origin HEAD:main
             fi
           else
             echo "No JSON snapshots are available yet. The published page will use its embedded catalog and show a first-sync notice."
