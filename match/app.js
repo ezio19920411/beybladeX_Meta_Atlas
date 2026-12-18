@@ -21,11 +21,21 @@ const STORAGE_PREFIX = 'match:';
 
 /**
  * CDN 函式庫的完整網址，用到時才載入。
- * ⚠ 要跟 index.html 的 CSP script-src 一模一樣，升級版本時兩邊一起改；run-checks.mjs 會比對。
+ * ⚠ 要跟 index.html 的 CSP script-src 一模一樣，升級版本時兩邊一起改，LIBRARY_INTEGRITY 也要重算；run-checks.mjs 會比對。
+ * ⚠ 不可用 jsDelivr 自動壓縮出來的 .min.js（套件裡沒有的檔案）：內容可能重新產生，integrity 會對不上
  */
 const LIBRARY_URLS = {
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
-  qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+  qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+};
+
+/**
+ * CDN 函式庫檔案內容的 sha384（Subresource Integrity）：CDN 上的檔案被換掉時瀏覽器拒絕執行，操作者的 token 才不會被偷。
+ * 算法：curl -sS <網址> | openssl dgst -sha384 -binary | openssl base64 -A
+ */
+const LIBRARY_INTEGRITY = {
+  xlsx: 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT',
+  qr: 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k',
 };
 
 /** 連不上 GAS（斷網、逾時、回的不是 JSON）時給使用者看的訊息。 */
@@ -347,7 +357,7 @@ const libraryLoads = new Map();
  * 用到時才從 CDN 載入函式庫；參賽者與裁判畫面用不到，不讓他們的手機多下載。
  *
  * @param {string} name LIBRARY_URLS 的名稱，例：'xlsx'
- * @return {Promise<void>} 載入完成時 resolve；斷網或被 CSP 擋下時 reject，之後可以再呼叫一次重試
+ * @return {Promise<void>} 載入完成時 resolve；斷網、被 CSP 擋下或內容跟 integrity 對不上時 reject，之後可以再呼叫一次重試
  */
 function loadLibrary(name) {
   const known = Object.prototype.hasOwnProperty.call(LIBRARY_URLS, name);
@@ -357,6 +367,9 @@ function loadLibrary(name) {
   if (!libraryLoads.has(name)) {
     const loading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
+      // integrity 要配 crossOrigin：跨網域的檔案要用 CORS 抓，瀏覽器才讀得到內容來比對，沒設會整個被擋（兩個 CDN 都回 Access-Control-Allow-Origin: *）
+      script.integrity = LIBRARY_INTEGRITY[name];
+      script.crossOrigin = 'anonymous';
       script.src = LIBRARY_URLS[name];
       script.addEventListener('load', () => resolve());
       script.addEventListener('error', () => {
@@ -5929,7 +5942,7 @@ function playerGone(reason, name) {
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照，不可以是 null
  * @param {number|null} tag 正在看的號碼牌號碼，例：7；還沒輸入時 null
  * @return {number|null} 毫秒，例：15000（前面 0～5 場）、60000（其他）；比賽結束或這個號碼已淘汰時回 null，表示停止自動更新
- * ⚠ 四強輸了但可能加打季軍戰、決賽輪自己那場有結果但比賽還沒結束，都還是 60 秒，不算停止
+ * ⚠ 四強輸了但可能加打季軍戰、沒有季軍戰時決賽前一輪輸的人（決賽打完列第三）、決賽輪自己那場有結果但比賽還沒結束，都還是 60 秒，不算停止
  */
 function playerPollDelay(snap, tag) {
   if (finalRankingOf(snap) !== null) {
@@ -5940,6 +5953,10 @@ function playerPollDelay(snap, tag) {
   }
   const mine = myStatus(snap, tag);
   if (mine.kind === MINE_OUT) {
+    // 決賽打完排名會列他「第三」：繼續慢速更新，名次出來才看得到（code-review 2026-12-18）
+    if (waitsForThirdPlace(snap, mine)) {
+      return PLAYER_POLL_FAR_MS;
+    }
     return null;
   }
   const near = mine.kind === MINE_NEXT && mine.ahead <= PLAYER_NEAR_AHEAD;
@@ -5947,6 +5964,32 @@ function playerPollDelay(snap, tag) {
     return PLAYER_POLL_NEAR_MS;
   }
   return PLAYER_POLL_FAR_MS;
+}
+
+/**
+ * 已淘汰的號碼是不是在等「第三」：沒有季軍戰，而且他是在決賽前一輪輸的（四強；3 人賽是第 1 輪）。
+ * 跟 finalRankingOf 列「第三」的條件一樣，決賽打完他就會出現在排名裡。
+ *
+ * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照，不可以是 null
+ * @param {{kind: string, round: number}} mine myStatus 的結果，kind 是 MINE_OUT，例：{kind: 'out', round: 2, …}
+ * @return {boolean} 是的話要繼續自動更新；有季軍戰或更早就輸了時回 false
+ * ⚠ 決賽前一輪可加打季軍戰時，輸的人是 MINE_MAYBE_THIRD，不會走到這裡
+ */
+function waitsForThirdPlace(snap, mine) {
+  const info = nextRoundInfo(snap);
+  // 最新一輪就是決賽前一輪（決賽還沒產生）：在這一輪輸的就是
+  if (info.nextIsFinal) {
+    return mine.round === info.round;
+  }
+  if (!info.isFinalRound || snap.rd.length < 2) {
+    return false;
+  }
+  const hasThirdMatch = snap.mt.some((m) => m[SNAP_MT.round] === info.round && m[SNAP_MT.third] === 1);
+  if (hasThirdMatch) {
+    return false;
+  }
+  const semiRound = snap.rd[snap.rd.length - 2][SNAP_RD.round];
+  return mine.round === semiRound;
 }
 
 /**

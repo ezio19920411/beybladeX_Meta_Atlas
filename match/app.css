@@ -438,9 +438,9 @@ body {
   --head-pad: 0px; /* 頁首上方的內距；黏住時另外設，讀取條的位置要用 */
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto; /* 站名｜賽程頁的目錄鈕｜選色鈕 */
+  grid-template-columns: minmax(0, 1fr) auto auto; /* 站名｜選色鈕｜賽程頁的目錄鈕 */
   align-items: center;
-  column-gap: var(--s3);
+  column-gap: 0; /* 按鈕之間的間距改用各自的 margin-left：沒有目錄鈕的畫面，選色鈕右邊才不會多一段空白 */
   margin: var(--s2) 0 var(--s6);
 }
 
@@ -451,10 +451,15 @@ body {
   margin: 0;
 }
 
-/* 只佔第一列：賽程名稱那一行不會把按鈕往下撐 */
+/* 只佔第一列：賽程名稱那一行不會把按鈕往下撐；放在最右邊（使用者 2026-12-18 要求目錄在選色鈕右邊） */
 .page-head-tools {
   grid-row: 1;
-  grid-column: 2;
+  grid-column: 3;
+}
+
+/* 有按鈕時才跟左邊的選色鈕隔開；清空時（賽程清單這類畫面）不佔寬度 */
+.page-head-tools:not(:empty) {
+  margin-left: var(--s3);
 }
 
 /*
@@ -498,7 +503,7 @@ body {
 }
 
 /*
- * 選色鈕（design D15）：頁首第一列最右邊的圓鈕；照圖五是白色圓、沒有框線也沒有陰影。
+ * 選色鈕（design D15）：頁首第一列站名右邊的圓鈕，賽程頁的目錄鈕在它右邊，其他畫面它就是最右邊；照圖五是白色圓、沒有框線也沒有陰影。
  * 多一個 .btn 提高權重：後面的 .btn 共用規則同權重，會蓋掉這裡的圓角、display 與 padding
  */
 .btn.accent-toggle {
@@ -510,7 +515,8 @@ body {
   --bs-btn-active-color: var(--ink);
   --bs-btn-active-bg: var(--press);
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 2;
+  margin-left: var(--s3);
   display: inline-grid;
   place-items: center;
   width: var(--tap);
@@ -3910,7 +3916,7 @@ div.checkin-item[data-checked="true"] .badge {
   transform: none;
 }
 
-/* 目錄鈕只有圖示：跟右邊的選色鈕一樣大的圓鈕；打開時的樣子在下面「頁首按鈕的選單」 */
+/* 目錄鈕只有圖示：跟左邊的選色鈕一樣大的圓鈕；打開時的樣子在下面「頁首按鈕的選單」 */
 .page-head-tools .btn.fold-nav-btn {
   display: inline-grid;
   place-items: center;
@@ -3974,15 +3980,20 @@ div.checkin-item[data-checked="true"] .badge {
     linear-gradient(var(--card), var(--card)) center top / calc(100% - 2 * var(--pop-flare)) 100% no-repeat;
 }
 
-/* 選色鈕在頁首最右邊：選單右緣跟按鈕右緣切齊，右側不用內凹，選單右上角也不圓 */
-.page-head .btn.accent-toggle[aria-expanded="true"]::after {
+/*
+ * 頁首最右邊那顆按鈕：選單右緣跟按鈕右緣切齊，右側不用內凹，選單右上角也不圓。
+ * 賽程頁最右邊是目錄鈕；其他畫面沒有目錄鈕，最右邊是選色鈕
+ */
+.page-head .btn.fold-nav-btn[aria-expanded="true"]::after,
+.page-head:not(:has(.fold-nav-btn)) .btn.accent-toggle[aria-expanded="true"]::after {
   right: 0;
   background:
     radial-gradient(circle at 0 0, transparent var(--pop-flare), var(--card) calc(var(--pop-flare) + 0.5px)) left 0 bottom 1px / var(--pop-flare) var(--pop-flare) no-repeat,
     linear-gradient(var(--card), var(--card)) right top / calc(100% - var(--pop-flare)) 100% no-repeat;
 }
 
-.accent-panel.head-pop {
+.fold-menu.head-pop,
+.page-head:not(:has(.fold-nav-btn)) .accent-panel.head-pop {
   border-top-right-radius: 0;
 }
 
@@ -4023,11 +4034,22 @@ div.checkin-item[data-checked="true"] .badge {
   }
 }
 
-/* 減少動態：不跑動，整條主色 */
+/* 減少動態（使用者的 iPhone 有開）：不左右跑，整條主色一亮一暗，還是看得出正在讀 */
 @media (prefers-reduced-motion: reduce) {
   .is-loading .page-head::before {
-    animation: none;
+    animation: loading-pulse 1.2s ease-in-out infinite;
     background: var(--primary);
+  }
+}
+
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
   }
 }
 

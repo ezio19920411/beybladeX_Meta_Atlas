@@ -7,9 +7,9 @@
     CSP：script 只准自己與兩個固定版本的 CDN 函式庫；style 只准自己與固定版本的 Bootstrap 樣式表；
     圖片准 data:（Bootstrap 的勾選框、下拉箭頭與 app.css 的錯誤圖示是內嵌 SVG）；連線只准 GAS 的兩個網域。
     圖示是內嵌在 app.js 的 Lucide SVG（授權見 LICENSE-lucide.txt），不從 CDN 載入。
-    升級函式庫時這裡要跟 app.js 的 LIBRARY_URLS 一起改；升級樣式表時這裡、下面的 <link> 與 integrity 一起改（run-checks.mjs 會比對）。
+    升級函式庫時這裡要跟 app.js 的 LIBRARY_URLS、LIBRARY_INTEGRITY 一起改；升級樣式表時這裡、下面的 <link> 與 integrity 一起改（run-checks.mjs 會比對）。
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js; style-src 'self' https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js; style-src 'self' https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <!-- 裁判網址帶通行碼，不讓它經由 Referer 傳到別的網站 -->
   <meta name="referrer" content="no-referrer">
   <title>賽事配對</title>
