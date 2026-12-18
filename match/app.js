@@ -289,6 +289,29 @@ async function callApi(action, args) {
   }
 }
 
+/** 正在讀資料（第一次載入、按「重新整理」）的請求有幾個；大於 0 時頁首第一排下面的讀取條在跑。 */
+let loadingCount = 0;
+
+/**
+ * 讀資料期間讓頁首第一排下面的讀取條跑起來（design D18）：第一次載入與按「重新整理」用，背景自動更新不用。
+ *
+ * @param {Promise<object>} pending 讀資料的請求，例：callApi('getEvent', [token, name])
+ * @return {Promise<object>} 原樣回傳 pending 的結果
+ * ⚠ 讀取條掛在 <html> 的 is-loading 上（app.css 畫），同時有好幾個請求時等最後一個回來才停
+ */
+async function withLoadingBar(pending) {
+  loadingCount += 1;
+  document.documentElement.classList.add('is-loading');
+  try {
+    return await pending;
+  } finally {
+    loadingCount -= 1;
+    if (loadingCount === 0) {
+      document.documentElement.classList.remove('is-loading');
+    }
+  }
+}
+
 /**
  * 按鈕觸發的呼叫：呼叫期間按鈕停用並顯示處理中，失敗訊息寫進指定的錯誤區塊。
  *
@@ -466,6 +489,8 @@ const ICONS = {
   'palette': [['path', { d: 'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z' }], ['circle', { cx: '13.5', cy: '6.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '17.5', cy: '10.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '6.5', cy: '12.5', r: '.5', fill: 'currentColor' }], ['circle', { cx: '8.5', cy: '7.5', r: '.5', fill: 'currentColor' }]],
   'moon': [['path', { d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401' }]],
   'sun': [['circle', { cx: '12', cy: '12', r: '4' }], ['path', { d: 'M12 2v2' }], ['path', { d: 'M12 20v2' }], ['path', { d: 'm4.93 4.93 1.41 1.41' }], ['path', { d: 'm17.66 17.66 1.41 1.41' }], ['path', { d: 'M2 12h2' }], ['path', { d: 'M20 12h2' }], ['path', { d: 'm6.34 17.66-1.41 1.41' }], ['path', { d: 'm19.07 4.93-1.41 1.41' }]],
+  'qr-code': [['rect', { width: '5', height: '5', x: '3', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '16', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '3', y: '16', rx: '1' }], ['path', { d: 'M21 16h-3a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 21v.01' }], ['path', { d: 'M12 7v3a2 2 0 0 1-2 2H7' }], ['path', { d: 'M3 12h.01' }], ['path', { d: 'M12 3h.01' }], ['path', { d: 'M12 16v.01' }], ['path', { d: 'M16 12h1' }], ['path', { d: 'M21 12v.01' }], ['path', { d: 'M12 21v-1' }]],
+  'settings': [['path', { d: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' }], ['circle', { cx: '12', cy: '12', r: '3' }]],
 };
 
 /**
@@ -676,19 +701,94 @@ function applyAccent(key) {
   document.documentElement.setAttribute('data-accent', key);
 }
 
+/** 頁首目前打開的選單（「目錄」或選色），同一時間只開一個；沒有打開的是 null。例：{toggle: 目錄鈕, panel: 目錄選單} */
+let headPopOpen = null;
+
+/** 收起頁首選單用的點擊與按鍵監聽掛上去了沒；第一次打開選單時才掛，整頁只掛一次。 */
+let headPopWatching = false;
+
 /**
- * 在頁首右上角放選色鈕，按了展開 6 顆色塊；選了馬上換色，記在這台瀏覽器（design D15）。
+ * 打開頁首按鈕的選單（「目錄」或選色，design D17）：先收起另一個，再把選單放到按鈕正下方，由 app.css 接成一塊。
+ *
+ * @param {HTMLButtonElement} toggle 按鈕，例：#fold-nav-toggle
+ * @param {HTMLElement} panel 選單，例：#fold-menu
+ * @return {void}
+ * ⚠ 選單與按鈕都要在 .page-head 裡、中間沒有別的定位元素：位置用按鈕的 offsetTop 算
+ */
+function openHeadPop(toggle, panel) {
+  if (headPopOpen !== null && headPopOpen.panel !== panel) {
+    closeHeadPop();
+  }
+  watchHeadPop();
+  // 按鈕下緣離頁首上緣多遠；app.css 再往下加一段頸部才是選單的上緣
+  const toggleBottom = toggle.offsetTop + toggle.offsetHeight;
+  panel.style.setProperty('--pop-top', toggleBottom + 'px');
+  panel.hidden = false;
+  toggle.setAttribute('aria-expanded', 'true');
+  headPopOpen = { toggle: toggle, panel: panel };
+}
+
+/**
+ * 收起頁首目前打開的選單；沒有打開的就什麼都不做。
+ *
+ * @return {void}
+ */
+function closeHeadPop() {
+  if (headPopOpen === null) {
+    return;
+  }
+  headPopOpen.panel.hidden = true;
+  headPopOpen.toggle.setAttribute('aria-expanded', 'false');
+  headPopOpen = null;
+}
+
+/**
+ * 掛上收起頁首選單的監聽：點選單與按鈕以外的地方、按 Esc 都收起（Esc 收起後焦點回到按鈕）。
+ *
+ * @return {void}
+ * ⚠ 點另一顆按鈕時，那顆按鈕自己的 click 先跑（打開它的選單），這裡看到點的是打開中的按鈕，不會又收起來
+ */
+function watchHeadPop() {
+  if (headPopWatching) {
+    return;
+  }
+  headPopWatching = true;
+  document.addEventListener('click', (event) => {
+    if (headPopOpen === null) {
+      return;
+    }
+    const inPanel = headPopOpen.panel.contains(event.target);
+    const onToggle = headPopOpen.toggle.contains(event.target);
+    if (!inPanel && !onToggle) {
+      closeHeadPop();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || headPopOpen === null) {
+      return;
+    }
+    const toggle = headPopOpen.toggle;
+    closeHeadPop();
+    toggle.focus();
+  });
+}
+
+/**
+ * 在頁首右上角放選色鈕，按了從按鈕下面長出 6 個顏色（一排三個）；選了馬上換色，記在這台瀏覽器（design D15、D17）。
  *
  * @param {string} viewId 要放進哪個畫面的頁首，例：'view-p'
  * @return {void}
- * ⚠ 色塊是整顆可點的大按鈕，選中的那顆 aria-pressed="true"；色塊的顏色由 app.css 的 [data-accent] 決定
+ * ⚠ 每個顏色是整塊可點的按鈕，選中的那個 aria-pressed="true"、圓點裡打勾；顏色由 app.css 的 [data-accent] 決定
  */
 function mountAccentPicker(viewId) {
   const head = document.querySelector('#' + viewId + ' .page-head');
   const panelId = viewId + '-accent-panel';
   const current = storedAccent();
   const options = ACCENTS.map((accent) => {
-    const swatch = el('span', { className: 'accent-swatch', 'data-accent': accent.key, 'aria-hidden': 'true' });
+    // 打勾畫在圓點裡面，不另外佔一格，一排三個時名稱才不會被擠到折行
+    const mark = icon('check');
+    mark.classList.add('accent-check');
+    const swatch = el('span', { className: 'accent-swatch', 'data-accent': accent.key, 'aria-hidden': 'true' }, [mark]);
     const option = el('button', { className: 'btn accent-option', type: 'button', 'aria-pressed': String(accent.key === current) }, [swatch, accent.label]);
     option.addEventListener('click', () => {
       for (const other of options) {
@@ -699,13 +799,16 @@ function mountAccentPicker(viewId) {
     });
     return option;
   });
-  const panel = el('div', { id: panelId, className: 'accent-panel', role: 'group', 'aria-label': '主色', hidden: true }, options);
+  const panel = el('div', { id: panelId, className: 'accent-panel head-pop', role: 'group', 'aria-label': '主色', hidden: true }, options);
   const toggle = el('button', {
-    className: 'btn accent-toggle', type: 'button', title: '換主色', 'aria-label': '換主色', 'aria-expanded': 'false', 'aria-controls': panelId,
+    className: 'btn accent-toggle head-pop-btn', type: 'button', title: '換主色', 'aria-label': '換主色', 'aria-expanded': 'false', 'aria-controls': panelId,
   }, [icon('palette')]);
   toggle.addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    if (panel.hidden) {
+      openHeadPop(toggle, panel);
+    } else {
+      closeHeadPop();
+    }
   });
   head.append(toggle, panel);
 }
@@ -1152,7 +1255,7 @@ async function loadBlock(box, job) {
     box.replaceChildren(job.skeleton);
   }
   box.setAttribute('aria-busy', 'true');
-  const result = await callApi(job.action, job.args);
+  const result = await withLoadingBar(callApi(job.action, job.args));
   if (seq !== opRenderSeq) {
     return;
   }
@@ -1497,7 +1600,7 @@ function leaveIfGone(result, name) {
 
 /**
  * 賽程頁：上方是階段步驟，底下依階段（報到／對戰中／已結束）換內容，再來是參賽者與裁判的 QR code，最下面是賽程設定與刪除賽程；
- * 手機版底部列在「返回」與「重新整理」中間放依階段換的跳轉按鈕（design D16）。
+ * 手機版底部列在「返回」與「重新整理」中間放依階段換的跳轉按鈕（design D16），其他功能在右上角的「目錄」（design D17）。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
@@ -1519,7 +1622,6 @@ function eventScreen(token, name) {
   // 賽程名稱已經顯示在標題列站名底下，畫面上的標題只留給讀螢幕軟體與換畫面時的焦點
   frame.querySelector('.screen-title').classList.add('visually-hidden');
   setHeadTools(nav.node);
-  nav.attach(frame);
   // 做「登記結果」區塊的函式；選過的台記在它裡面。show 寫在後面，用箭頭函式等到真的登記成功才取用
   const buildRegister = eventRegister(token, name, (data, flash) => show(data, flash));
 
@@ -1546,8 +1648,9 @@ function eventScreen(token, name) {
     const targets = jumpTargets(data);
     jumpSet.replaceChildren(...jumpButtons(targets));
     frame.classList.add('has-jumps');
-    frame.classList.toggle('has-jumps-2', targets.length === 2);
     frame.classList.toggle('has-jumps-3', targets.length === 3);
+    frame.classList.toggle('has-jumps-4', targets.length === 4);
+    nav.setItems(menuTargets(name, data));
     const qrFold = fold(name, 'qr', qrSection(token, name, data.snap, show, done.refQr), '參賽者・裁判', false);
     // 剛換完裁判 QR 的提示寫在這一塊裡，使用者之前收起過也要打開才看得到
     if (done.refQr !== undefined) {
@@ -1568,7 +1671,7 @@ function eventScreen(token, name) {
   const gone = (result) => leaveIfGone(result, name);
 
   refresh.addEventListener('click', async () => {
-    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
+    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
     if (result.ok) {
       show(result.data);
     } else {
@@ -1804,16 +1907,11 @@ const foldOpen = new Map();
  * @param {HTMLElement} section 區塊，裡面要有 h3 或 h4 標題，例：checkinSection 的結果
  * @param {string} note 標題右邊的摘要，收起來也看得到，例：'已到 30／40'；不需要時給 ''
  * @param {boolean} defaultOpen 使用者還沒點過這一塊時要不要展開，例：true
- * @return {HTMLDetailsElement} <details class="fold">；data-fold-title、data-fold-note、data-fold-level 給目錄用
+ * @return {HTMLDetailsElement} <details class="fold">；data-fold-title、data-fold-note 給目錄用
  * ⚠ 只在點標題列（滑鼠、觸控、鍵盤 Enter／空白鍵都會觸發 click）與從目錄跳過去時記下開關；程式設定 open 不記，免得預設值被當成使用者的選擇
  */
 function fold(eventName, key, section, note, defaultOpen) {
   const heading = section.querySelector('h3, h4');
-  // 目錄裡的層級：h3 是區塊，h4 是對戰表裡的一台
-  let level = '1';
-  if (heading.tagName === 'H4') {
-    level = '2';
-  }
   const stateKey = eventName + '|' + key;
   const summary = el('summary', { className: 'fold-summary' }, [
     heading,
@@ -1826,7 +1924,6 @@ function fold(eventName, key, section, note, defaultOpen) {
     'data-fold-key': stateKey,
     'data-fold-title': heading.textContent,
     'data-fold-note': note,
-    'data-fold-level': level,
   }, [summary, section]);
   let open = defaultOpen;
   if (foldOpen.has(stateKey)) {
@@ -1883,69 +1980,92 @@ function sectionNotes(snap) {
 }
 
 /**
- * 賽程頁的「目錄」鈕（放在「賽事配對」標題列右邊，捲動時黏在畫面最上面）：點開列出頁面上所有可摺疊區塊與摘要，點一項就展開那一塊並捲過去。
+ * 賽程頁的「目錄」鈕（放在「賽事配對」標題列右邊，捲動時黏在畫面最上面）：點開是從鈕下面長出來的選單，一行一項、左邊是圖示（design D17）。
+ * 點一項就打開那一塊並捲過去，或直接做那件事（投影對戰表）。
  *
- * @return {{node: HTMLElement, attach: function(HTMLElement): void}} node 用 setHeadTools 放進標題列；
- *   畫面組好後呼叫 attach(賽程頁根元素)，目錄才找得到區塊，點賽程頁內目錄以外的地方才會收起
- * ⚠ 每次打開才從畫面上現有的 details.fold 列出項目，整頁重畫後不用另外更新
+ * @return {{node: HTMLElement, setItems: function(Array<object>): void}} node 用 setHeadTools 放進標題列；
+ *   拿到賽程資料後呼叫 setItems(menuTargets(賽程名稱, 資料))，整頁重畫時要重給
+ * ⚠ 每一行的文字與摘要在打開時才從畫面上的區塊讀；畫面上找不到的區塊那一行不列
  */
 function foldNav() {
+  // 只放圖示的圓鈕（使用者 2026-12-18 要求），「目錄」兩個字改放在 aria-label 與滑鼠停留提示
   const toggle = el('button', {
-    id: 'fold-nav-toggle', className: 'btn btn-outline-secondary fold-nav-btn', type: 'button',
+    id: 'fold-nav-toggle', className: 'btn btn-outline-secondary fold-nav-btn head-pop-btn', type: 'button', title: '目錄', 'aria-label': '目錄',
     'aria-expanded': 'false', 'aria-controls': 'fold-menu',
-  }, [icon('menu'), '目錄']);
-  const menu = el('div', { id: 'fold-menu', className: 'fold-menu', hidden: true });
+  }, [icon('menu')]);
+  const menu = el('div', { id: 'fold-menu', className: 'fold-menu head-pop', hidden: true });
   const node = el('div', { className: 'fold-nav' }, [toggle, menu]);
-  // 賽程頁的根元素，attach 之後才有
-  let root = null;
-
-  const close = () => {
-    menu.hidden = true;
-    toggle.setAttribute('aria-expanded', 'false');
-  };
-  const jump = (target) => {
-    close();
-    jumpTo(target);
-  };
-  const menuItem = (target) => {
-    const item = el('button', { className: 'fold-menu-item', type: 'button', 'data-level': target.dataset.foldLevel }, [
-      el('span', { className: 'fold-menu-title', text: target.dataset.foldTitle }),
-      el('span', { className: 'fold-menu-note', text: target.dataset.foldNote }),
-    ]);
-    item.addEventListener('click', () => jump(target));
-    return el('li', {}, [item]);
-  };
+  // 目前階段要列的項目（menuTargets 的結果）；資料還沒載入時是空的
+  let items = [];
 
   toggle.addEventListener('click', () => {
     if (!menu.hidden) {
-      close();
+      closeHeadPop();
       return;
     }
-    const targets = [...root.querySelectorAll('details.fold')];
-    if (targets.length === 0) {
+    const rows = items.map((entry) => foldMenuRow(entry)).filter((row) => row !== null);
+    if (rows.length === 0) {
       menu.replaceChildren(el('p', { className: 'hint fold-menu-empty', text: '資料還沒載入' }));
     } else {
-      menu.replaceChildren(el('ul', { className: 'fold-menu-list' }, targets.map((t) => menuItem(t))));
+      menu.replaceChildren(el('ul', { className: 'fold-menu-list' }, rows));
     }
-    menu.hidden = false;
-    toggle.setAttribute('aria-expanded', 'true');
+    openHeadPop(toggle, menu);
   });
-  node.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !menu.hidden) {
-      close();
-      toggle.focus();
-    }
-  });
-  const attach = (screenRoot) => {
-    root = screenRoot;
-    // 點目錄以外的地方就收起；掛在畫面根元素上，換畫面時跟著畫面一起丟掉
-    screenRoot.addEventListener('click', (event) => {
-      if (!node.contains(event.target)) {
-        close();
-      }
-    });
+  const setItems = (next) => {
+    items = next;
   };
-  return { node: node, attach: attach };
+  return { node: node, setItems: setItems };
+}
+
+/**
+ * 「目錄」裡的一行：左邊圓形圖示，右邊是標題與摘要；點了先收起目錄，再跳過去或做那件事。
+ *
+ * @param {{icon: string, target: (string|undefined), label: (string|undefined), run: (function(): void|undefined), onBar: boolean, danger: boolean}} entry
+ *   menuTargets 的一項，例：{icon: 'settings', target: 'fold-settings', onBar: false, danger: false}
+ * @return {HTMLLIElement|null} 要跳去的區塊不在畫面上時回 null（例：這一輪已經有結果，沒有「撤銷第 N 輪」）
+ * ⚠ 也在底部列的那幾行加 is-on-bar，手機版由 app.css 藏起來，電腦版沒有底部列才看得到
+ */
+function foldMenuRow(entry) {
+  let title = entry.label;
+  let note = '';
+  let action = entry.run;
+  if (entry.target !== undefined) {
+    const target = document.getElementById(entry.target);
+    if (target === null) {
+      return null;
+    }
+    // 摺疊區塊拿它的標題與摘要；一般標題（最終排名）拿它的字
+    if (target.matches('details.fold')) {
+      title = target.dataset.foldTitle;
+      note = target.dataset.foldNote;
+    } else {
+      title = target.textContent;
+    }
+    // 點的時候再找一次：選單開著時整頁可能重畫過，打開時找到的那個已經不在畫面上
+    action = () => {
+      const current = document.getElementById(entry.target);
+      if (current !== null) {
+        jumpTo(current);
+      }
+    };
+  }
+  const text = [el('span', { className: 'fold-menu-title', text: title })];
+  if (note !== '') {
+    text.push(el('span', { className: 'fold-menu-note', text: note }));
+  }
+  const item = el('button', { className: 'fold-menu-item', type: 'button', 'data-danger': String(entry.danger) }, [
+    el('span', { className: 'fold-menu-icon' }, [icon(entry.icon)]),
+    el('span', { className: 'fold-menu-text' }, text),
+  ]);
+  item.addEventListener('click', () => {
+    closeHeadPop();
+    action();
+  });
+  const row = el('li', {}, [item]);
+  if (entry.onBar) {
+    row.classList.add('is-on-bar');
+  }
+  return row;
 }
 
 /**
@@ -1975,25 +2095,28 @@ function jumpTo(target) {
 }
 
 /**
- * 賽程頁底部列的跳轉按鈕要放哪幾顆，依階段換（design D16）。
+ * 賽程頁底部列的跳轉按鈕要放哪幾顆，依階段換；最右邊一律是「QR」（design D16、D17）。
  *
  * @param {{phase: string, snap: {pl: Array, rd: Array, mt: Array}}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}}
- * @return {Array<{label: string, icon: string, target: string}>} 由左到右，target 是要去的元素 id，
- *   例：[{label: '登記', icon: 'pencil', target: 'fold-register'}, {label: '對戰表', icon: 'network', target: 'fold-round-2'}]
+ * @return {Array<{label: string, icon: string, target: string}>} 由左到右 3～4 顆，target 是要去的元素 id，
+ *   例：[{label: '登記', icon: 'pencil', target: 'fold-register'}, {label: '對戰表', icon: 'network', target: 'fold-round-2'}, {label: 'QR', icon: 'qr-code', target: 'fold-qr'}]
  */
 function jumpTargets(data) {
   const snap = data.snap;
+  const qr = { label: 'QR', icon: 'qr-code', target: 'fold-qr' };
   if (data.phase === PHASE_CHECKIN) {
     if (snap.pl.length === 0) {
       return [
         { label: '匯入', icon: 'file-spreadsheet', target: 'fold-import' },
         { label: '現場新增', icon: 'user-plus', target: 'fold-walkin' },
+        qr,
       ];
     }
     return [
       { label: '名單', icon: 'users', target: 'fold-checkin' },
       { label: '號碼牌', icon: 'list-ordered', target: 'fold-tags' },
       { label: '第 1 輪', icon: 'swords', target: 'fold-round1' },
+      qr,
     ];
   }
   const latest = snap.rd[snap.rd.length - 1][SNAP_RD.round];
@@ -2005,9 +2128,49 @@ function jumpTargets(data) {
     if (!nextRoundInfo(snap).isFinalRound) {
       targets.push({ label: '下一輪', icon: 'swords', target: 'fold-next-round' });
     }
+    targets.push(qr);
     return targets;
   }
-  return [{ label: '排名', icon: 'trophy', target: 'ranking-title' }, register, bracket];
+  // 最終排名就在頁面最上面，不用跳（使用者 2026-12-18 拿掉「排名」），改放在目錄
+  return [register, bracket, qr];
+}
+
+/**
+ * 賽程頁「目錄」要列哪幾項（design D17）：先放底部列那幾顆（手機版由 app.css 藏起來，電腦版沒有底部列才看得到），
+ * 再放底部列沒有的：投影對戰表、最終排名、撤銷第 N 輪、鎖住的名單、收起來的現場新增與匯入名單、賽程設定、刪除賽程。各輪、各台不列。
+ *
+ * @param {string} name 賽程名稱，「投影對戰表」換畫面用，例：'2026 春季賽'
+ * @param {{phase: string, snap: {pl: Array, rd: Array, mt: Array}}} data getEvent 回的資料，例：{phase: 'done', snap: {…}}
+ * @return {Array<{icon: string, target: (string|undefined), label: (string|undefined), run: (function(): void|undefined), onBar: boolean, danger: boolean}>}
+ *   由上到下；跳過去的項目有 target（元素 id），直接做事的項目有 label 與 run。
+ *   例：[{icon: 'pencil', target: 'fold-register', onBar: true, danger: false}, {icon: 'presentation', label: '投影對戰表', run: …, onBar: false, danger: false}, …]
+ * ⚠ 畫面上不一定有的區塊（這一輪有結果之後就沒有的「撤銷第 N 輪」）照樣列，打開目錄時找不到就不顯示
+ */
+function menuTargets(name, data) {
+  const entries = jumpTargets(data).map((t) => ({ icon: t.icon, target: t.target, onBar: true, danger: false }));
+  // 底部列沒有、要跳過去的項目，最後再補上 onBar 與 danger
+  const extras = [];
+  if (data.phase === PHASE_CHECKIN) {
+    // 還沒有名單時「匯入」「現場新增」本來就在底部列
+    if (data.snap.pl.length > 0) {
+      extras.push({ icon: 'user-plus', target: 'fold-walkin' }, { icon: 'file-spreadsheet', target: 'fold-import' });
+    }
+  } else if (data.phase === PHASE_DONE) {
+    extras.push({ icon: 'trophy', target: 'ranking-title' });
+  } else {
+    const latest = data.snap.rd[data.snap.rd.length - 1][SNAP_RD.round];
+    extras.push({ icon: 'undo-2', target: 'fold-undo-round-' + latest }, { icon: 'users', target: 'fold-roster-locked' });
+  }
+  extras.push({ icon: 'settings', target: 'fold-settings' });
+  // 「投影對戰表」排在最前面（跟頁面上一樣在最上方）；報到中還沒有對戰表
+  if (data.phase !== PHASE_CHECKIN) {
+    entries.push({ icon: 'presentation', label: '投影對戰表', run: () => opGo({ e: name, s: 'board' }), onBar: false, danger: false });
+  }
+  for (const extra of extras) {
+    entries.push({ icon: extra.icon, target: extra.target, onBar: false, danger: false });
+  }
+  entries.push({ icon: 'trash-2', target: 'fold-delete', onBar: false, danger: true });
+  return entries;
 }
 
 /**
@@ -2716,7 +2879,7 @@ function tagTableScreen(token, name) {
   // 賽程被別人刪掉了：回清單並說明
   const gone = (result) => leaveIfGone(result, name);
   refresh.addEventListener('click', async () => {
-    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
+    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
     if (result.ok) {
       show(result.data);
     } else {
@@ -4243,7 +4406,7 @@ function boardScreen(token, name) {
   document.addEventListener('visibilitychange', onVisibility);
 
   refresh.addEventListener('click', async () => {
-    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
+    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
     if (seq !== opRenderSeq) {
       return;
     }
@@ -5233,7 +5396,7 @@ function refScreen(name, code) {
   document.addEventListener('visibilitychange', onVisibility);
 
   refresh.addEventListener('click', async () => {
-    const result = await callWithButton(refresh, refreshError, 'pollReferee', [name, code, rev]);
+    const result = await withLoadingBar(callWithButton(refresh, refreshError, 'pollReferee', [name, code, rev]));
     if (stopped) {
       return;
     }
@@ -5982,7 +6145,7 @@ function playerScreen(name, urlTag) {
 
   // 按了立刻更新一次，apply 會從這次重新計時下一次自動更新
   refresh.addEventListener('click', async () => {
-    const result = await callWithButton(refresh, refreshError, 'pollPlayer', [name, rev]);
+    const result = await withLoadingBar(callWithButton(refresh, refreshError, 'pollPlayer', [name, rev]));
     if (gone) {
       return;
     }
@@ -6475,18 +6638,19 @@ function finalRoundLabel(third, won) {
 const MINE_PIPS_MAX = 8;
 
 /**
- * 「我的下一場」卡片的內容：一個圖示配一行大字（現在要做什麼），需要時再加台號、排隊圓點、幾行資料或一行小字。
+ * 「我的下一場」卡片的內容：一個圖示配一行大字（現在要做什麼），需要時再加台號、排隊圓點、幾行資料、打完的那一場或一行小字。
  *
  * @param {object} mine myStatus 的結果
  * @param {boolean} ended 比賽是不是已經結束（有最終排名），例：false
- * @return {{tone: string, icon: string, who: string, title: string, go: string, pips: (number|null), facts: Array<Array<string>>, note: string}}
+ * @return {{tone: string, icon: string, who: string, title: string, go: string, pips: (number|null), facts: Array<Array<string>>, played: (object|null), note: string}}
  *   tone 決定卡片顏色：'turn'、'next'、'ranked'、'unknown' 或 ''；go 是輪到你時的「請到 X 號台」，其他時候 ''；
- *   pips 是排隊時前面的場數，其他時候 null；facts 是 [標籤, 值] 的清單；note 沒有時是 ''。
+ *   pips 是排隊時前面的場數，其他時候 null；facts 是 [標籤, 值] 的清單；
+ *   played 是等待下一輪、已淘汰時打完的那一場 {round, match, seq}（seq 是自己的序號），其他時候 null；note 沒有時是 ''。
  *   例：{tone: 'next', icon: 'hourglass', who: '#7 王小明', title: '前面還有 3 場', go: '', pips: 3,
  *   facts: [['台', '2 號台'], ['對手', '#12 李大華'], ['場次', '第 2 輪第 11 場']], note: ''}
  */
 function mineText(mine, ended) {
-  const text = { tone: '', icon: '', who: '', title: '', go: '', pips: null, facts: [], note: '' };
+  const text = { tone: '', icon: '', who: '', title: '', go: '', pips: null, facts: [], played: null, note: '' };
   const kind = mine.kind;
   if (kind === MINE_UNKNOWN) {
     return Object.assign(text, { tone: 'unknown', icon: 'circle-alert', who: '#' + mine.tag, title: '查無此號碼', note: '請確認號碼牌上的號碼' });
@@ -6520,35 +6684,15 @@ function mineText(mine, ended) {
     const facts = [['台', mine.table], opponent, ['場次', matchText]];
     return Object.assign(text, { tone: 'next', icon: 'hourglass', title: '前面還有 ' + mine.ahead + ' 場', pips: mine.ahead, facts: facts });
   }
-  // 剩下的三種都是那一場已經有結果
-  const result = '第 ' + mine.round + ' 輪' + myScoreText(mine);
+  // 剩下的三種都是那一場已經有結果；等待下一輪與已淘汰把那一場照對戰表的樣子畫出來，誰贏一眼看得出來（使用者 2026-12-18 要求）
+  const played = { round: mine.round, match: mine.match, seq: mine.person.seq };
   if (kind === MINE_WAIT) {
-    return Object.assign(text, { icon: 'coffee', title: '等待下一輪', note: result + '贏 ' + playerLabel(mine.opponent) });
+    return Object.assign(text, { icon: 'coffee', title: '等待下一輪', played: played });
   }
   if (kind === MINE_MAYBE_THIRD) {
     return Object.assign(text, { icon: 'hourglass', title: '等待下一輪', note: '可能加打季軍戰，先別離開' });
   }
-  return Object.assign(text, { icon: 'flag', title: '已淘汰', note: result + '輸給 ' + playerLabel(mine.opponent) });
-}
-
-/**
- * 那一場的比分，自己的寫前面。
- *
- * @param {{person: object, match: {a: object, scoreA: (number|null), scoreB: (number|null)}}} mine myStatus 的結果，match 不可以是 null
- * @return {string} 前後各一個空白，例：' 4:2 '；沒有比分時回 ''
- */
-function myScoreText(mine) {
-  const m = mine.match;
-  if (m.scoreA === null || m.scoreB === null) {
-    return '';
-  }
-  let mineScore = m.scoreB;
-  let otherScore = m.scoreA;
-  if (m.a.seq === mine.person.seq) {
-    mineScore = m.scoreA;
-    otherScore = m.scoreB;
-  }
-  return ' ' + mineScore + ':' + otherScore + ' ';
+  return Object.assign(text, { icon: 'flag', title: '已淘汰', played: played });
 }
 
 /**
@@ -6571,7 +6715,19 @@ function minePips(ahead) {
 }
 
 /**
- * 「我的下一場」卡片：圖示配大字，底下依狀態接台號、排隊圓點、資料、小字。
+ * 「我的」卡片裡已經打完的那一場：跟對戰表同一個樣子（勝者綠框加 WIN、有比分就顯示），自己那邊標「你」。
+ *
+ * @param {{round: number, match: object, seq: number}} played mineText 的 played，例：{round: 1, match: {no: 3, third: false, a: {…}, b: {…}, winner: 7, scoreA: 4, scoreB: 2}, seq: 7}
+ * @return {HTMLElement} <div class="p-mine-played">：上面一行「第 N 輪」，底下是那一場
+ */
+function minePlayed(played) {
+  const list = el('ol', { className: 'round-matches' }, [matchItem(played.match)]);
+  markMe(list, played.seq);
+  return el('div', { className: 'p-mine-played' }, [el('p', { className: 'p-mine-played-round', text: '第 ' + played.round + ' 輪' }), list]);
+}
+
+/**
+ * 「我的下一場」卡片：圖示配大字，底下依狀態接台號、排隊圓點、資料、打完的那一場、小字。
  *
  * @param {object} text mineText 的結果
  * @return {HTMLElement} <div class="p-mine-card">
@@ -6592,6 +6748,9 @@ function mineCard(text) {
   if (text.facts.length > 0) {
     const rows = text.facts.map((pair) => el('div', {}, [el('dt', { text: pair[0] }), el('dd', { text: pair[1] })]));
     parts.push(el('dl', { className: 'p-mine-facts' }, rows));
+  }
+  if (text.played !== null) {
+    parts.push(minePlayed(text.played));
   }
   if (text.note !== '') {
     parts.push(el('p', { className: 'p-mine-note', text: text.note }));

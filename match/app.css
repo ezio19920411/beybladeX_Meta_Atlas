@@ -393,7 +393,13 @@ html.theme-dark {
   display: none !important;
 }
 
+/*
+ * 整頁至少跟「網址列收起來時」的畫面一樣高（100lvh；不支援的瀏覽器用 100vh，iPhone 上兩者相同）。
+ * ⚠ 不可改成 100dvh／100svh：頁面比畫面矮時，iPhone 收起網址列後固定在底部的列會懸空，不貼螢幕底
+ */
 body {
+  min-height: 100vh;
+  min-height: 100lvh;
   background-color: var(--paper);
 }
 
@@ -429,6 +435,7 @@ body {
  * 底下獨立一行是目前賽程的名稱。目錄選單以整條標題列為寬度基準往下長
  */
 .page-head {
+  --head-pad: 0px; /* 頁首上方的內距；黏住時另外設，讀取條的位置要用 */
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto; /* 站名｜賽程頁的目錄鈕｜選色鈕 */
@@ -513,49 +520,50 @@ body {
   box-shadow: none;
 }
 
-/* 面板打開時：底色加深一階，沒有框線可以加粗，用底色表示「開著」 */
-.accent-toggle[aria-expanded="true"] {
-  --bs-btn-color: var(--ink);
-  --bs-btn-bg: var(--press);
-}
-
-/* 展開的 6 顆色塊：頁首最下面一列、整條寬度，手機一排三顆 */
+/* 選色的選單（樣式與位置在「頁首按鈕的選單」）：6 個顏色一排三個 */
 .accent-panel {
-  grid-row: 3;
-  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-  gap: var(--s2);
-  margin-top: var(--s3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s1);
 }
 
-/* 色塊：整顆可點的大按鈕，左邊圓點是那個顏色；選中的那顆框線加粗、字變粗 */
+/* 一個顏色：整塊可點、沒有框線，左邊圓點是那個顏色；選中的那個字變粗、圓點裡打勾 */
 .accent-option {
   --bs-btn-color: var(--ink);
-  --bs-btn-bg: var(--card);
-  --bs-btn-border-color: var(--line);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-width: 0;
   --bs-btn-hover-color: var(--ink);
   --bs-btn-hover-bg: var(--card-2);
-  --bs-btn-hover-border-color: var(--line-hover);
   --bs-btn-active-color: var(--ink);
   --bs-btn-active-bg: var(--press);
-  --bs-btn-active-border-color: var(--line-hover);
   justify-content: flex-start;
   gap: var(--s2);
   min-height: var(--tap);
-  border-radius: 999px;
+  padding-inline: var(--s2);
+  white-space: nowrap;
+  border-radius: var(--radius);
 }
 
 .accent-option[aria-pressed="true"] {
-  --bs-btn-border-color: var(--ink);
-  --bs-btn-hover-border-color: var(--ink);
-  --bs-btn-active-border-color: var(--ink);
   font-weight: 700;
-  box-shadow: inset 0 0 0 1px var(--ink);
 }
 
-/* 圓點的顏色：自己身上的 data-accent 換掉 --primary（app.css 上面的 [data-accent] 規則） */
+/* 打勾：畫在圓點裡、用主色上的白字，只有選中的那個看得到 */
+.accent-check {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--on-primary);
+  visibility: hidden;
+}
+
+.accent-option[aria-pressed="true"] .accent-check {
+  visibility: visible;
+}
+
+/* 圓點的顏色：自己身上的 data-accent 換掉 --primary（app.css 上面的 [data-accent] 規則）；打勾置中在裡面 */
 .accent-swatch {
+  display: inline-grid;
+  place-items: center;
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
@@ -565,10 +573,11 @@ body {
 
 /* 有按鈕時（賽程頁）標題列捲動時黏在畫面最上面；底色跟頁面一樣，蓋住捲上去的內容 */
 .page-head.is-sticky {
+  --head-pad: var(--s2);
   position: sticky;
   top: 0;
   z-index: 1020;
-  padding: var(--s2) 0;
+  padding: var(--head-pad) 0;
   background: var(--paper);
 }
 
@@ -1486,21 +1495,7 @@ a.event-item:active {
   display: flex;
 }
 
-/* 點開的目錄：從標題列底下往下長、靠右對齊，寬度以整條標題列為基準，項目多時自己捲動 */
-.fold-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  width: min(20rem, 100%);
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: var(--s2);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-hover);
-}
-
+/* 目錄的一行：左邊圓形圖示、右邊標題，有摘要時排在標題下面（照參考圖的清單）；選單本身的位置與外觀在「頁首按鈕的選單」 */
 .fold-menu-list {
   margin: 0;
   padding: 0;
@@ -1510,11 +1505,10 @@ a.event-item:active {
 .fold-menu-item {
   display: flex;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s3);
   width: 100%;
   min-height: var(--tap);
-  padding: var(--s2) var(--s3);
-  font-weight: 500;
+  padding: var(--s2);
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -1531,20 +1525,53 @@ a.event-item:active {
   outline-offset: -2px;
 }
 
-/* 對戰表裡的各台縮排一層 */
-.fold-menu-item[data-level="2"] {
-  padding-left: var(--s6);
-  font-weight: 400;
+/* 圓形圖示：選單是白底，圖示底用頁面的米色，跟參考圖一樣 */
+.fold-menu-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--ink-2);
+  background: var(--paper);
+  border-radius: 999px;
+}
+
+.fold-menu-text {
+  display: grid;
+  min-width: 0;
+}
+
+.fold-menu-title {
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .fold-menu-note {
-  margin-left: auto;
   font-size: var(--t-sm);
+  line-height: 1.4;
   color: var(--ink-2);
+}
+
+/* 刪除賽程：字與圖示用紅色，跟頁面上的刪除鈕一樣 */
+.fold-menu-item[data-danger="true"],
+.fold-menu-item[data-danger="true"] .fold-menu-icon {
+  color: var(--danger);
+}
+
+.fold-menu-item[data-danger="true"] .fold-menu-icon {
+  background: var(--danger-weak);
 }
 
 .fold-menu-empty {
   margin: var(--s2);
+}
+
+/* 手機版：底部列已經有的那幾項不重複列；電腦版沒有底部列，才列出來 */
+@media (max-width: 47.98rem) {
+  .fold-menu-list > .is-on-bar {
+    display: none;
+  }
 }
 
 /* 一個可摺疊區塊：區塊之間用細線隔開；從目錄捲過去時，讓出上方黏住的目錄列 */
@@ -2430,20 +2457,20 @@ fieldset.field {
 }
 
 /*
- * 手機版：返回｜跳轉按鈕 2～3 顆｜重新整理，每格一樣寬。
- * --app-bar-cell 是一格的寬度：2 顆是四等分、3 顆是五等分；跳轉按鈕和「重新整理」一起排在右邊那條工具列裡。
+ * 手機版：返回｜跳轉按鈕 3～4 顆｜重新整理，每格一樣寬。
+ * --app-bar-cell 是一格的寬度：3 顆是五等分、4 顆是六等分；跳轉按鈕和「重新整理」一起排在右邊那條工具列裡。
  */
 @media (max-width: 47.98rem) {
   .jump-set {
     display: contents;
   }
 
-  .has-jumps-2 {
-    --app-bar-cell: 25%;
-  }
-
   .has-jumps-3 {
     --app-bar-cell: 20%;
+  }
+
+  .has-jumps-4 {
+    --app-bar-cell: calc(100% / 6);
   }
 
   .has-jumps > .app-bar-back {
@@ -2454,7 +2481,7 @@ fieldset.field {
     width: calc(100% - var(--app-bar-cell));
   }
 
-  /* 五等分時一格比較窄，字不折行 */
+  /* 五、六等分時一格比較窄，字不折行 */
   .has-jumps > .app-bar-actions .btn {
     white-space: nowrap;
   }
@@ -2680,6 +2707,22 @@ fieldset.field {
 .p-mine-note {
   opacity: 0.8;
   overflow-wrap: anywhere;
+}
+
+/* 等待下一輪、已淘汰：打完的那一場跟對戰表同一個樣子；上面一行小字「第 N 輪」，那一場上方不畫分隔線 */
+.p-mine-played-round {
+  margin: 0 0 var(--s1);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+.p-mine-played .round-matches {
+  margin: 0;
+}
+
+.p-mine-played .round-match {
+  padding: 0;
+  border-top: 0;
 }
 
 /* 輪到你了：整張實心主色，是這一頁最醒目的東西；框線跟其他卡片一樣是 --edge */
@@ -3787,7 +3830,6 @@ div.checkin-item[data-checked="true"] .badge {
 .btn-outline-secondary,
 .btn-outline-danger,
 .btn-danger,
-.accent-option,
 .ref-table-btn {
   --bs-btn-border-width: 1.5px;
   --bs-btn-border-color: var(--edge);
@@ -3799,11 +3841,11 @@ div.checkin-item[data-checked="true"] .badge {
 }
 
 /* :is() 讓權重跟 .btn:focus-visible 一樣、寫在後面才蓋得掉它的 box-shadow: none */
-:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .accent-option, .ref-table-btn):focus-visible {
+:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .ref-table-btn):focus-visible {
   box-shadow: 2px 3px 0 var(--edge);
 }
 
-:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .accent-option, .ref-table-btn):active:not(:disabled) {
+:is(.btn-primary, .btn-outline-secondary, .btn-outline-danger, .btn-danger, .ref-table-btn):active:not(:disabled) {
   transform: translate(1px, 2px);
   box-shadow: 1px 1px 0 var(--edge);
 }
@@ -3866,4 +3908,130 @@ div.checkin-item[data-checked="true"] .badge {
   border-radius: 999px;
   box-shadow: none;
   transform: none;
+}
+
+/* 目錄鈕只有圖示：跟右邊的選色鈕一樣大的圓鈕；打開時的樣子在下面「頁首按鈕的選單」 */
+.page-head-tools .btn.fold-nav-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+}
+
+/*
+ * ===== 頁首按鈕的選單（「目錄」與選色，design D17） =====
+ * 選單從按鈕正下方長出來，跟按鈕同一個白底、中間一段頸部連成一塊（照使用者給的參考圖），看得出是哪一顆按鈕打開的；
+ * 沒有框線、沒有卡片的實心下緣，只在下緣留一圈淡影子，蓋在內容上面時分得出邊界。
+ * --pop-top 是按鈕下緣離頁首上緣多遠，打開時由 openHeadPop 寫入
+ */
+.page-head {
+  --pop-neck: var(--s3); /* 按鈕和選單之間那段頸部的高度 */
+  --pop-flare: var(--s3); /* 頸部接到選單時兩側內凹圓角的半徑；⚠ 不可大於 --pop-neck */
+}
+
+.head-pop {
+  position: absolute;
+  top: calc(var(--pop-top, var(--tap)) + var(--pop-neck));
+  right: 0;
+  z-index: 1030;
+  width: min(24rem, 100%);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--s2);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 24px -18px rgba(0, 0, 0, 0.3);
+}
+
+/*
+ * 打開選單的那顆按鈕：下半圓拉成直角、一律白底（按住、滑過也不變色），
+ * ::after 是底下的頸部：中間一條跟按鈕一樣寬，兩側各一塊內凹的圓角接到選單上緣
+ */
+.page-head .btn.head-pop-btn[aria-expanded="true"] {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--card);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--card);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--card);
+  position: relative;
+  border-radius: calc(var(--tap) / 2) calc(var(--tap) / 2) 0 0;
+}
+
+/* 頸部高度多 1px、往下疊進選單，兩塊白底之間不會露出一條細縫；內凹圓角往上提 1px，曲線剛好收在選單上緣 */
+.page-head .btn.head-pop-btn[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: calc(-1 * var(--pop-flare));
+  left: calc(-1 * var(--pop-flare));
+  height: calc(var(--pop-neck) + 1px);
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, transparent var(--pop-flare), var(--card) calc(var(--pop-flare) + 0.5px)) left 0 bottom 1px / var(--pop-flare) var(--pop-flare) no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--pop-flare), var(--card) calc(var(--pop-flare) + 0.5px)) right 0 bottom 1px / var(--pop-flare) var(--pop-flare) no-repeat,
+    linear-gradient(var(--card), var(--card)) center top / calc(100% - 2 * var(--pop-flare)) 100% no-repeat;
+}
+
+/* 選色鈕在頁首最右邊：選單右緣跟按鈕右緣切齊，右側不用內凹，選單右上角也不圓 */
+.page-head .btn.accent-toggle[aria-expanded="true"]::after {
+  right: 0;
+  background:
+    radial-gradient(circle at 0 0, transparent var(--pop-flare), var(--card) calc(var(--pop-flare) + 0.5px)) left 0 bottom 1px / var(--pop-flare) var(--pop-flare) no-repeat,
+    linear-gradient(var(--card), var(--card)) right top / calc(100% - var(--pop-flare)) 100% no-repeat;
+}
+
+.accent-panel.head-pop {
+  border-top-right-radius: 0;
+}
+
+/*
+ * 讀取條（design D18）：頁首最下面那一行（賽程名稱；沒有時是站名那一排）下面 4px 一條 3px 的細線，
+ * 第一次載入與按「重新整理」時（<html class="is-loading">）一段主色在灰色軌道上從左跑到右；背景自動更新不出現。
+ * 100% 是頁首含上下內距的高度，扣掉下方內距才是最後一行的下緣
+ */
+.page-head::before {
+  content: "";
+  position: absolute;
+  top: calc(100% - var(--head-pad) + var(--s1));
+  right: 0;
+  left: 0;
+  height: 3px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--primary), var(--primary)) -100% 0 / 40% 100% no-repeat,
+    var(--line-soft);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.is-loading .page-head::before {
+  opacity: 1;
+  animation: loading-bar 1.2s ease-in-out infinite;
+}
+
+/* 主色那一段佔 40%：-100% 時整段在左邊外面，200% 時整段在右邊外面 */
+@keyframes loading-bar {
+  from {
+    background-position: -100% 0, 0 0;
+  }
+
+  to {
+    background-position: 200% 0, 0 0;
+  }
+}
+
+/* 減少動態：不跑動，整條主色 */
+@media (prefers-reduced-motion: reduce) {
+  .is-loading .page-head::before {
+    animation: none;
+    background: var(--primary);
+  }
+}
+
+/* 選單打開時藏起頁首第二列（賽程名稱、更新時間）：它在頸部旁邊，會從頁首與選單之間的縫露出半行字 */
+.page-head:has(.head-pop:not([hidden])) > .page-head-sub {
+  visibility: hidden;
 }
