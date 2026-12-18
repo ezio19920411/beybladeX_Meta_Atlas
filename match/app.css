@@ -17,6 +17,7 @@
   --line: #e6e2d9;
   --line-soft: #dcd8ce; /* 進度條的軌道、捲軸 */
   --line-strong: #858072; /* 輸入框邊框 */
+  --line-divider: #c4bfb1; /* 對戰表場與場之間的細線（比 --line 深，米白底上也看得出來） */
   --ink: #1d2420;
   --ink-2: #5a625d; /* 次要文字 */
   --line-hover: #b5b0a3; /* 按鈕 hover 時的框線 */
@@ -129,6 +130,7 @@ html.theme-dark {
   --line: #393d41;
   --line-soft: #4a4f54;
   --line-strong: #8f969c;
+  --line-divider: #50565b;
   --ink: #eceef0;
   --ink-2: #b3b9be;
   --line-hover: #697077;
@@ -1816,11 +1818,11 @@ fieldset.field {
   width: 100%;
 }
 
-/* 最終排名：左邊名次、右邊名字（並列第三時兩個人接在同一格）；名字長時在自己那一格換行 */
+/* 最終排名：左邊名次、右邊名字（並列第三時兩個人接在同一格）；名字長時在自己那一格換行；卡片下緣陰影佔 4px，扣掉後還留 12px */
 .ranking-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--s2);
+  gap: var(--s4);
   margin: 0 0 var(--s6);
   padding: 0;
   list-style: none;
@@ -1906,13 +1908,13 @@ fieldset.field {
   list-style: none;
 }
 
-/* 一場佔兩行：左邊窄欄是場次，右邊上下兩行是兩邊的人；場與場之間用細線隔開 */
+/* 一場佔兩行：左邊窄欄是場次，右邊上下兩行是兩邊的人；場與場之間用 --line-divider 細線隔開 */
 .round-match {
   display: grid;
   grid-template-columns: 4rem minmax(0, 1fr);
   column-gap: var(--s2);
   padding: var(--s2) 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-divider);
 }
 
 /* 場次欄的行高跟一邊的人一樣，「第 1 場」對齊上面那個人、「季軍戰」對齊下面那個人 */
@@ -2017,11 +2019,11 @@ fieldset.field {
   margin: 0 0 var(--s3);
 }
 
-/* 選對戰台：整塊大按鈕排成格子，手機一排至少放得下兩顆；選中的那顆實心靛藍 */
+/* 選對戰台：整塊大按鈕排成格子，手機一排至少放得下兩顆；選中的那顆實心靛藍；按鈕下緣陰影佔 3px，扣掉後還留 13px */
 .ref-tables {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: var(--s2);
+  gap: var(--s4);
   margin: 0 0 var(--s4);
 }
 
@@ -2189,22 +2191,57 @@ fieldset.field {
   margin: 0;
 }
 
-/* 已有結果：說明一行，修改中的那一場跟其他場一樣用細線隔開 */
+/* 已有結果：說明一行，底下每一場一張小卡片往下排（使用者 2026-12-18 選的）；卡片下緣陰影佔 4px，扣掉後還留 12px */
 .ref-done-hint {
-  margin: 0 0 var(--s2);
+  margin: 0 0 var(--s3);
 }
 
+.ref-done-list {
+  display: grid;
+  gap: var(--s4);
+}
+
+/* 小卡片：上面一行是場次與「修改」，下面兩位左右並排；名字長時在自己那一半換行 */
+.round-match.ref-done-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "no edit"
+    "sides sides";
+  align-items: center;
+  row-gap: var(--s2);
+  padding: var(--s3);
+  background: var(--card);
+  border-radius: var(--radius);
+}
+
+.ref-done-card > .round-match-no {
+  grid-area: no;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+.ref-done-card > .round-match-sides {
+  grid-area: sides;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+/* 修改中的那一場：同樣的小卡片，裡面換成登記表單 */
 .ref-edit-item {
-  padding: var(--s2) 0 var(--s3);
-  border-top: 1px solid var(--line);
+  padding: var(--s3);
+  background: var(--card);
+  border-radius: var(--radius);
 }
 
-/* 「修改」放在 4rem 寬的場次欄底下：不放圖示、內距縮小才放得下 */
+/* 「修改」：在小卡片場次那一行的右邊；不放圖示、內距縮小 */
 .ref-edit-btn {
-  align-self: flex-start;
+  grid-area: edit;
   min-height: 2.25rem;
-  margin-top: var(--s1);
-  padding-inline: var(--s2);
+  padding-inline: var(--s3);
   font-size: var(--t-sm);
 }
 
@@ -2380,13 +2417,64 @@ fieldset.field {
   }
 }
 
+/* ===== 賽程頁底部列的跳轉按鈕（design D16） ===== */
+
+/* 電腦版沒有底部列（「重新整理」在內容底下），跳轉按鈕不顯示，改用標題列右邊的「目錄」 */
+.jump-set {
+  display: none;
+}
+
+/* 跳轉到「最終排名」時，跟摺疊區塊一樣讓出上方黏住的標題列 */
+#ranking-title {
+  scroll-margin-top: 4.5rem;
+}
+
+/*
+ * 手機版：返回｜跳轉按鈕 2～3 顆｜重新整理，每格一樣寬。
+ * --app-bar-cell 是一格的寬度：2 顆是四等分、3 顆是五等分；跳轉按鈕和「重新整理」一起排在右邊那條工具列裡。
+ */
+@media (max-width: 47.98rem) {
+  .jump-set {
+    display: contents;
+  }
+
+  .has-jumps-2 {
+    --app-bar-cell: 25%;
+  }
+
+  .has-jumps-3 {
+    --app-bar-cell: 20%;
+  }
+
+  .has-jumps > .app-bar-back {
+    width: var(--app-bar-cell);
+  }
+
+  .has-jumps > .app-bar-actions {
+    width: calc(100% - var(--app-bar-cell));
+  }
+
+  /* 五等分時一格比較窄，字不折行 */
+  .has-jumps > .app-bar-actions .btn {
+    white-space: nowrap;
+  }
+
+  /* 觸控螢幕點完 :hover 會黏住、字變深；跳轉按鈕不是分頁，不能看起來像選中 */
+  @media (hover: none) {
+    /* 跟上面 .app-bar-actions .btn 同權重、寫在後面才蓋得過 */
+    .app-bar-actions .jump-btn {
+      --bs-btn-hover-color: var(--ink-2);
+    }
+  }
+}
+
 /* ===== 區塊（參賽者頁、裁判頁的分頁內容，參考使用者給的第五張範例） ===== */
 
-/* 一塊有底色的卡片：同一件事的東西收在一起，塊與塊之間留距離 */
+/* 一塊有底色的卡片：同一件事的東西收在一起；下緣陰影佔 4px，留 20px 看起來跟提示框之間的 16px 一樣 */
 .block,
 .p-mine-round,
 .p-mine-form {
-  margin: 0 0 var(--s2);
+  margin: 0 0 var(--s5);
   padding: var(--s5);
   background: var(--card);
   border: 1px solid var(--line);
@@ -3687,6 +3775,8 @@ div.checkin-item[data-checked="true"] .badge {
 .round-table-fold,
 .ranking-item,
 .ref-pick,
+.ref-done-card,
+.ref-edit-item,
 .qr-card {
   border: 1.5px solid var(--edge);
   box-shadow: var(--shadow);

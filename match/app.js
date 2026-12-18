@@ -1496,7 +1496,8 @@ function leaveIfGone(result, name) {
 }
 
 /**
- * 賽程頁：上方是階段步驟，底下依階段（報到／對戰中／已結束）換內容，再來是參賽者與裁判的 QR code，最下面是賽程設定與刪除賽程。
+ * 賽程頁：上方是階段步驟，底下依階段（報到／對戰中／已結束）換內容，再來是參賽者與裁判的 QR code，最下面是賽程設定與刪除賽程；
+ * 手機版底部列在「返回」與「重新整理」中間放依階段換的跳轉按鈕（design D16）。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
@@ -1512,22 +1513,41 @@ function eventScreen(token, name) {
   const deleteBox = el('div', { className: 'delete-box' });
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const frame = backScreen(name, [steps, body, qrBox, settingsBox, deleteBox], [refresh], refreshError);
+  // 底部列的跳轉按鈕（design D16），放在「重新整理」前面；拿到資料後依階段換，電腦版由 CSS 藏起來
+  const jumpSet = el('span', { className: 'jump-set' });
+  const frame = backScreen(name, [steps, body, qrBox, settingsBox, deleteBox], [jumpSet, refresh], refreshError);
   // 賽程名稱已經顯示在標題列站名底下，畫面上的標題只留給讀螢幕軟體與換畫面時的焦點
   frame.querySelector('.screen-title').classList.add('visually-hidden');
   setHeadTools(nav.node);
   nav.attach(frame);
+  // 做「登記結果」區塊的函式；選過的台記在它裡面。show 寫在後面，用箭頭函式等到真的登記成功才取用
+  const buildRegister = eventRegister(token, name, (data, flash) => show(data, flash));
 
   // 拿到賽程資料後更新步驟、內容、設定與刪除區塊；第一次載入、重新整理、儲存設定、匯入、報到共用。
   // flash 是剛做完某個動作要帶到新畫面的東西，例：{settings: '設定已儲存'}、{imported: {count: 40, …}}、
   // {checkin: {query: '678', seq: 12, note: ''}}、{walkin: {seq: 41, name: '陳大文'}}、{tags: '已把 30 人隨機編成 1～30 號'}、
-  // {round: '已產生第 1 輪：15 場，分到 2 台'}、{deleting: true}（刪除確認要打開）、{refQr: '已換成新的裁判 QR…'}；平常省略
+  // {round: '已產生第 1 輪：15 場，分到 2 台'}、{deleting: true}（刪除確認要打開）、{refQr: '已換成新的裁判 QR…'}、
+  // {register: '已登記第 5 場：#10 趙六 贏'}；平常省略
   const show = (data, flash) => {
     const done = flash || {};
     const nextSteps = phaseSteps(data.phase);
     steps.replaceWith(nextSteps);
     steps = nextSteps;
-    body.replaceChildren(phaseBody(token, name, data, show, done));
+    // 「登記結果」區塊：報到中沒有；對戰中預設展開、結束後預設收起
+    let registerFold = null;
+    if (data.phase !== PHASE_CHECKIN) {
+      let notice = '';
+      if (done.register !== undefined) {
+        notice = done.register;
+      }
+      registerFold = buildRegister(data.snap, notice, data.phase === PHASE_PLAYING);
+    }
+    body.replaceChildren(phaseBody(token, name, data, show, done, registerFold));
+    const targets = jumpTargets(data);
+    jumpSet.replaceChildren(...jumpButtons(targets));
+    frame.classList.add('has-jumps');
+    frame.classList.toggle('has-jumps-2', targets.length === 2);
+    frame.classList.toggle('has-jumps-3', targets.length === 3);
     const qrFold = fold(name, 'qr', qrSection(token, name, data.snap, show, done.refQr), '參賽者・裁判', false);
     // 剛換完裁判 QR 的提示寫在這一塊裡，使用者之前收起過也要打開才看得到
     if (done.refQr !== undefined) {
@@ -1606,18 +1626,19 @@ function phaseSteps(phase) {
  * @param {function(object, object): void} onChanged 操作成功時用新資料重畫賽程頁，例：eventScreen 裡的 show
  * @param {{imported: (object|undefined), checkin: (object|undefined), walkin: (object|undefined), tags: (string|undefined), round: (string|undefined)}} flash 剛做完的動作要帶到新畫面的東西：
  *   imported 是 importRoster 回的匯入結果、checkin 是報到區塊要留著的搜尋字與說明、walkin 是剛現場新增的人、tags 是系統產生號碼後的提示、
- *   round 是剛產生或撤銷一輪後的提示，
+ *   round 是剛產生或撤銷一輪後的提示、register 是剛在「登記結果」登記成功的提示（eventScreen 自己用，這裡不看），
  *   例：{imported: {count: 40, regular: 32, reserve: 8, firstNames: ['王小明']}}、{walkin: {seq: 41, name: '陳大文'}}、{round: '已產生第 1 輪：15 場，分到 2 台'}；平常是 {}
+ * @param {HTMLDetailsElement|null} registerFold 「登記結果」區塊（eventRegister 做的）；報到中是 null
  * @return {HTMLElement} 這個階段的內容
  */
-function phaseBody(token, name, data, onChanged, flash) {
+function phaseBody(token, name, data, onChanged, flash, registerFold) {
   if (data.phase === PHASE_CHECKIN) {
     return checkinPhase(token, name, data.snap, onChanged, flash);
   }
   if (data.phase === PHASE_PLAYING) {
-    return playingPhase(token, name, data.snap, onChanged, flash);
+    return playingPhase(token, name, data.snap, onChanged, flash, registerFold);
   }
-  return donePhase(name, data.snap);
+  return donePhase(name, data.snap, registerFold);
 }
 
 /**
@@ -1678,7 +1699,7 @@ function checkinPhase(token, name, snap, onChanged, flash) {
 }
 
 /**
- * 對戰中：目前第幾輪、這一輪已有結果幾場、「投影對戰表」鈕、這一輪的對戰表與「產生下一輪」（預設展開）、這一輪還沒有結果時的「撤銷第 N 輪」，
+ * 對戰中：目前第幾輪、這一輪已有結果幾場、「投影對戰表」鈕、「登記結果」、這一輪的對戰表與「產生下一輪」（預設展開）、這一輪還沒有結果時的「撤銷第 N 輪」，
  * 底下是之前各輪（已鎖住）與鎖住的名單（預設收起；名單可以搜尋、不能改報到）。決賽輪沒有「產生下一輪」。
  *
  * @param {string} token 登入時拿到的 token
@@ -1686,9 +1707,10 @@ function checkinPhase(token, name, snap, onChanged, flash) {
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
  * @param {function(object, object): void} onChanged 操作成功時用新資料重畫賽程頁
  * @param {{round: (string|undefined)}} flash 同 phaseBody，例：{round: '已產生第 2 輪：4 場，分到 2 台'}；平常是 {}
+ * @param {HTMLDetailsElement} registerFold 「登記結果」區塊，放在區塊的最前面
  * @return {HTMLElement} 內容
  */
-function playingPhase(token, name, snap, onChanged, flash) {
+function playingPhase(token, name, snap, onChanged, flash, registerFold) {
   const info = nextRoundInfo(snap);
   const latest = info.round;
   const matches = snap.mt.filter((m) => m[SNAP_MT.round] === latest);
@@ -1698,6 +1720,7 @@ function playingPhase(token, name, snap, onChanged, flash) {
   if (info.isFinalRound) {
     parts.push(el('p', { className: 'hint phase-note' }, [icon('trophy'), '這是決賽輪：全部有結果後會顯示最終排名。']));
   }
+  parts.push(registerFold);
   const latestFold = fold(name, 'round-' + latest, roundSection(name, roundView(snap, latest), flash.round), roundNote, true);
   // 剛產生或撤銷完的提示寫在這一塊裡，使用者之前收起過也要打開才看得到
   if (flash.round !== undefined) {
@@ -1721,18 +1744,20 @@ function playingPhase(token, name, snap, onChanged, flash) {
 }
 
 /**
- * 已結束：「投影對戰表」鈕、最終排名，底下是各輪對戰表（預設收起）。
+ * 已結束：「投影對戰表」鈕、最終排名、「登記結果」（改決賽結果用，預設收起），底下是各輪對戰表（預設收起）。
  *
  * @param {string} name 賽程名稱，例：'2026 春季賽'
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
+ * @param {HTMLDetailsElement} registerFold 「登記結果」區塊，放在最終排名下面
  * @return {HTMLElement} 內容
  */
-function donePhase(name, snap) {
+function donePhase(name, snap, registerFold) {
   const lastRound = snap.rd[snap.rd.length - 1][SNAP_RD.round];
   return el('div', { className: 'phase', 'data-phase': PHASE_DONE }, [
     el('p', { className: 'phase-note' }, [icon('trophy'), '比賽已結束，共 ' + snap.rd.length + ' 輪。']),
     boardOpenRow(name),
     rankingSection(snap),
+    registerFold,
     ...roundFolds(name, snap, lastRound),
   ]);
 }
@@ -1878,17 +1903,9 @@ function foldNav() {
     menu.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
   };
-  // 展開目標與包著它的區塊（某一台在對戰表裡面），記下開關，捲過去並把焦點放在它的標題列
   const jump = (target) => {
-    let current = target;
-    while (current !== null) {
-      current.open = true;
-      foldOpen.set(current.dataset.foldKey, true);
-      current = current.parentElement.closest('details.fold');
-    }
     close();
-    target.scrollIntoView({ block: 'start' });
-    target.querySelector(':scope > summary').focus({ preventScroll: true });
+    jumpTo(target);
   };
   const menuItem = (target) => {
     const item = el('button', { className: 'fold-menu-item', type: 'button', 'data-level': target.dataset.foldLevel }, [
@@ -1929,6 +1946,195 @@ function foldNav() {
     });
   };
   return { node: node, attach: attach };
+}
+
+/**
+ * 打開一個區塊並捲到它的標題：「目錄」點一項、賽程頁底部的跳轉按鈕都用這個（design D16）。
+ *
+ * @param {HTMLElement} target 可摺疊區塊或一般區塊的標題，例：#fold-register（details.fold）、#ranking-title（h3）
+ * @return {void}
+ * ⚠ 包著它的摺疊區塊會一起打開，開關記進 foldOpen（算使用者自己點開的）
+ */
+function jumpTo(target) {
+  // 從目標自己（是摺疊區塊時）往外一層一層打開，例：對戰表裡的某一台
+  let current = target.closest('details.fold');
+  while (current !== null) {
+    current.open = true;
+    foldOpen.set(current.dataset.foldKey, true);
+    current = current.parentElement.closest('details.fold');
+  }
+  target.scrollIntoView({ block: 'start' });
+  // 摺疊區塊的焦點放在標題列；一般標題本身不能取得焦點，先讓它可以
+  let focusTarget = target;
+  if (target.matches('details.fold')) {
+    focusTarget = target.querySelector(':scope > summary');
+  } else if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1;
+  }
+  focusTarget.focus({ preventScroll: true });
+}
+
+/**
+ * 賽程頁底部列的跳轉按鈕要放哪幾顆，依階段換（design D16）。
+ *
+ * @param {{phase: string, snap: {pl: Array, rd: Array, mt: Array}}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}}
+ * @return {Array<{label: string, icon: string, target: string}>} 由左到右，target 是要去的元素 id，
+ *   例：[{label: '登記', icon: 'pencil', target: 'fold-register'}, {label: '對戰表', icon: 'network', target: 'fold-round-2'}]
+ */
+function jumpTargets(data) {
+  const snap = data.snap;
+  if (data.phase === PHASE_CHECKIN) {
+    if (snap.pl.length === 0) {
+      return [
+        { label: '匯入', icon: 'file-spreadsheet', target: 'fold-import' },
+        { label: '現場新增', icon: 'user-plus', target: 'fold-walkin' },
+      ];
+    }
+    return [
+      { label: '名單', icon: 'users', target: 'fold-checkin' },
+      { label: '號碼牌', icon: 'list-ordered', target: 'fold-tags' },
+      { label: '第 1 輪', icon: 'swords', target: 'fold-round1' },
+    ];
+  }
+  const latest = snap.rd[snap.rd.length - 1][SNAP_RD.round];
+  const register = { label: '登記', icon: 'pencil', target: 'fold-register' };
+  const bracket = { label: '對戰表', icon: 'network', target: 'fold-round-' + latest };
+  if (data.phase === PHASE_PLAYING) {
+    const targets = [register, bracket];
+    // 決賽輪沒有「產生下一輪」區塊
+    if (!nextRoundInfo(snap).isFinalRound) {
+      targets.push({ label: '下一輪', icon: 'swords', target: 'fold-next-round' });
+    }
+    return targets;
+  }
+  return [{ label: '排名', icon: 'trophy', target: 'ranking-title' }, register, bracket];
+}
+
+/**
+ * 依 jumpTargets 做出底部列的跳轉按鈕。
+ *
+ * @param {Array<{label: string, icon: string, target: string}>} targets jumpTargets 的結果
+ * @return {Array<HTMLButtonElement>} 每個目標一顆；點了找不到目標（畫面正在換）時什麼都不做
+ */
+function jumpButtons(targets) {
+  return targets.map((t) => {
+    const jump = button(t.label, { icon: t.icon });
+    jump.classList.add('jump-btn');
+    jump.addEventListener('click', () => {
+      const target = document.getElementById(t.target);
+      if (target !== null) {
+        jumpTo(target);
+      }
+    });
+    return jump;
+  });
+}
+
+// ----- 賽程頁的登記結果（design D16） -----
+
+/** 賽程頁「登記結果」選過的台：賽程名稱 → 台號。整頁重畫、換畫面再回來都沿用，重新載入頁面才回到沒選。 */
+const opRegisterTable = new Map();
+
+/**
+ * 賽程頁的「登記結果」區塊：沿用裁判頁「登記」分頁的面板（refRegister），送出時帶這場賽程目前的裁判通行碼（result-entry spec）。
+ *
+ * @param {string} token 登入時拿到的 token
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @param {function(object, object): void} onChanged 登記成功、重讀完整快照後重畫賽程頁，例：eventScreen 裡的 show（第二個參數給 {register: 提示}）
+ * @return {function(object, string, boolean): HTMLDetailsElement} 整頁重畫時呼叫，參數依序是快照、登記成功的提示（沒有給 ''）、
+ *   使用者沒點過時要不要展開，例：build(snap, '已登記第 5 場：#10 趙六 贏', true)；回這一塊的 fold
+ * ⚠ 選台記在這裡；整頁重畫時放掉填到一半的表單（跟裁判頁按重新整理一樣）
+ */
+function eventRegister(token, name, onChanged) {
+  // 裁判頁同一套畫面狀態（refRegister 的 ui），只是文字換成賽程頁的
+  const ui = {
+    tableNo: null, picking: false, editing: null, dirty: false, notice: '',
+    pickHint: '先選要登記的對戰台。', endNote: '比賽結束，最終排名在上面。',
+  };
+  if (opRegisterTable.has(name)) {
+    ui.tableNo = opRegisterTable.get(name);
+  }
+  // 目前畫面上的快照（操作者的完整快照，有裁判通行碼）與放面板的容器；每次整頁重畫換新的
+  let snap = null;
+  let box = null;
+
+  const draw = () => {
+    box.replaceChildren(refRegister(snap, ui));
+  };
+  // 放掉表單：關掉「修改」、忘記填過東西
+  const dropForm = () => {
+    ui.editing = null;
+    ui.dirty = false;
+  };
+  ui.onTable = (tableNo) => {
+    ui.tableNo = tableNo;
+    ui.picking = false;
+    ui.notice = '';
+    dropForm();
+    opRegisterTable.set(name, tableNo);
+    draw();
+    focusById('ref-table-title');
+  };
+  ui.onEdit = (no) => {
+    ui.notice = '';
+    dropForm();
+    ui.editing = no;
+    draw();
+    focusById('ref-' + no + '-pick-a');
+  };
+  ui.onDirty = () => {
+    ui.dirty = true;
+    ui.notice = '';
+  };
+  ui.onCancel = (focusId) => {
+    dropForm();
+    draw();
+    focusById(focusId);
+  };
+  ui.onSubmit = async (submitButton, errorBox, args, noticeText) => {
+    const code = snap.ev[SNAP_EV.refCode];
+    const saved = await callWithButton(submitButton, errorBox, 'setResult', [name, code].concat(args));
+    if (!saved.ok) {
+      return;
+    }
+    if (saved.data.status === POLL_MISSING) {
+      leaveIfGone({ code: CODE_NO_EVENT }, name);
+      return;
+    }
+    if (saved.data.status === POLL_DENIED) {
+      errorBox.textContent = '裁判通行碼已更換，請按重新整理';
+      return;
+    }
+    // setResult 回的是公開快照（沒有電話與通行碼），改用 token 重讀完整的
+    const fresh = await opCall(submitButton, errorBox, 'getEvent', [token, name]);
+    if (fresh.ok) {
+      onChanged(fresh.data, { register: noticeText });
+      focusById('ref-notice');
+      return;
+    }
+    if (!leaveIfGone(fresh, name)) {
+      errorBox.textContent = '結果已儲存，但畫面沒有更新（' + fresh.error + '），請按重新整理';
+    }
+  };
+
+  return (nextSnap, notice, defaultOpen) => {
+    snap = nextSnap;
+    dropForm();
+    ui.picking = false;
+    ui.notice = notice;
+    box = el('div', { className: 'op-register-body' });
+    draw();
+    const section = el('section', { className: 'op-register' }, [
+      el('h3', { className: 'section-title', text: '登記結果' }),
+      box,
+    ]);
+    const registerFold = fold(name, 'register', section, '', defaultOpen);
+    // 剛登記完的提示寫在這一塊裡，使用者之前收起過也要打開才看得到
+    if (notice !== '') {
+      registerFold.open = true;
+    }
+    return registerFold;
+  };
 }
 
 // ----- 報到 -----
@@ -4869,8 +5075,11 @@ function refScreen(name, code) {
   // 最後一次拿到的快照（伺服器已拿掉電話與通行碼）
   let snap = null;
   // 畫面的選擇與表單狀態：選中的台號（還沒選是 null）、選台按鈕是不是按「換台」展開了、完整對戰表的看法、
-  // 正在修改哪一場（場次，沒有是 null）、表單有沒有填過東西、登記成功的提示（沒有是 ''）
-  const ui = { tableNo: storedRefTable(name), picking: false, view: storageGet('boardView'), editing: null, dirty: false, notice: '' };
+  // 正在修改哪一場（場次，沒有是 null）、表單有沒有填過東西、登記成功的提示（沒有是 ''）、還沒選台與比賽結束時的說明
+  const ui = {
+    tableNo: storedRefTable(name), picking: false, view: storageGet('boardView'), editing: null, dirty: false, notice: '',
+    pickHint: '先選你負責的對戰台，這支手機會記住。', endNote: '比賽結束，最終排名在「對戰表」。',
+  };
   if (ui.view !== BOARD_VIEW_TREE) {
     ui.view = BOARD_VIEW_LIST;
   }
@@ -5064,7 +5273,7 @@ function refNoRound() {
  * 裁判頁「登記」分頁：最新一輪的選台與這一台的場次；比賽結束後是結束提示與決賽輪的「已有結果」（還能修改）。
  *
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照
- * @param {object} ui refScreen 的畫面狀態：tableNo、picking、view、editing、notice 與 onTable、onView、onEdit、onDirty、onSubmit、onCancel
+ * @param {object} ui 畫面狀態（refScreen 或賽程頁 eventRegister 的）：tableNo、picking、view、editing、notice、pickHint、endNote 與 onTable、onView、onEdit、onDirty、onSubmit、onCancel
  * @return {HTMLElement} 內容
  */
 function refRegister(snap, ui) {
@@ -5153,7 +5362,7 @@ function refRound(snap, ui, finished) {
     }
   }
   if (picked === undefined) {
-    summary.append(el('p', { className: 'phase-note ref-pick-hint' }, [icon('info'), '先選你負責的對戰台，這支手機會記住。']));
+    summary.append(el('p', { className: 'phase-note ref-pick-hint' }, [icon('info'), ui.pickHint]));
   } else {
     const ctx = { round: view.round, roundDone: doneCount === all.length };
     parts.push(refTable(picked.table, picked.lineup, ctx, ui, switchButton));
@@ -5170,7 +5379,7 @@ function refRound(snap, ui, finished) {
  * ⚠ 不顯示選台：決賽輪只有一兩場，裁判不用先選台也能找到要改的那一場
  */
 function refFinished(view, ui) {
-  const parts = [el('p', { className: 'notice alert alert-success' }, [icon('trophy'), el('span', { text: '比賽結束，最終排名在「對戰表」。' })])];
+  const parts = [el('p', { className: 'notice alert alert-success' }, [icon('trophy'), el('span', { text: ui.endNote })])];
   if (ui.notice !== '') {
     parts.push(refNotice(ui.notice));
   }
@@ -5178,7 +5387,7 @@ function refFinished(view, ui) {
   const done = el('section', { className: 'ref-done' }, [
     el('h4', { className: 'ref-sub-title', text: '已有結果' }),
     el('p', { className: 'form-text hint ref-done-hint', text: '結果有錯可以按「修改」。' }),
-    el('ol', { className: 'round-matches' }, all.map((m) => refDoneItem(m, view.round, ui))),
+    el('ol', { className: 'round-matches ref-done-list' }, all.map((m) => refDoneItem(m, view.round, ui))),
   ]);
   parts.push(fold('', 'ref-done-final', done, all.length + ' 場', false));
   return parts;
@@ -5282,7 +5491,7 @@ function refTable(table, lineup, ctx, ui, switchButton) {
     const done = el('section', { className: 'ref-done' }, [
       el('h4', { className: 'ref-sub-title', text: '已有結果' }),
       el('p', { className: 'form-text hint ref-done-hint', text: '下一輪產生之前，結果有錯都可以按「修改」。' }),
-      el('ol', { className: 'round-matches' }, lineup.done.map((m) => refDoneItem(m, ctx.round, ui))),
+      el('ol', { className: 'round-matches ref-done-list' }, lineup.done.map((m) => refDoneItem(m, ctx.round, ui))),
     ]);
     // 開關記在 fold 的狀態表，key 帶台號：換台或自動更新重畫後照舊
     parts.push(fold('', 'ref-done-' + table.no, done, lineup.done.length + ' 場', false));
@@ -5291,7 +5500,7 @@ function refTable(table, lineup, ctx, ui, switchButton) {
 }
 
 /**
- * 「已有結果」的一場：平常是對戰表的樣子，左邊場次底下多一顆「修改」；正在修改時換成登記表單。
+ * 「已有結果」的一場：一張小卡片，上面一行是場次與「修改」、下面兩位左右並排；正在修改時卡片裡換成登記表單。
  *
  * @param {object} match roundView 的一場，例：{no: 3, third: false, a: {seq: 5, tag: 5, name: '陳小美'}, b: {…}, winner: 5, scoreA: 4, scoreB: 2}
  * @param {number} round 這一場的輪次，例：2
@@ -5308,8 +5517,9 @@ function refDoneItem(match, round, ui) {
   edit.classList.add('btn-sm', 'ref-edit-btn');
   edit.setAttribute('aria-label', '修改第 ' + match.no + ' 場的結果');
   edit.addEventListener('click', () => ui.onEdit(match.no));
-  // 共用的 matchItem 左邊窄欄是場次，「修改」接在它底下
-  item.querySelector('.round-match-no').append(edit);
+  // ref-done-card 把對戰表的一場排成小卡片：「修改」放在場次那一行的右邊
+  item.classList.add('ref-done-card');
+  item.append(edit);
   return item;
 }
 
