@@ -3087,7 +3087,7 @@ function queueTap(queue, saved, seq) {
 /**
  * 頁首「已報到 N 人」的文字（operator-header spec），N 是畫面上打勾的人（含還在儲存的）；手動號碼模式、第 1 輪前有人沒號碼時後面加「未輸入號碼 M 人」（design D14）。
  *
- * @param {{ev: Array, pl: Array, rd: Array}} savedSnap 已存好的快照
+ * @param {{ev: Array, pl: Array, rd: Array}} savedSnap 已存好的快照，例：opEventCache.data.snap（{ev: […], pl: [[12, '王小明', '0912345678', '匯入', 1, 7]], rd: [], …}）
  * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
  * @return {string} 例：'已報到 28 人'、'已報到 28 人．未輸入號碼 3 人'
  */
@@ -3117,7 +3117,7 @@ function rosterCountText(savedSnap, queue) {
 /**
  * 報到請求失敗時「沒存到」的人（design D6）：畫面狀態跟已存好的不一樣的人，照名單順序。
  *
- * @param {{pl: Array}} savedSnap 已存好的快照
+ * @param {{pl: Array}} savedSnap 已存好的快照，例：opEventCache.data.snap（{pl: [[12, '王小明', '0912345678', '匯入', 1, 7]], …}）
  * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 清空前的報到佇列，例：opCheckin
  * @return {Array<string>} 姓名，例：['王小明', '陳大文']；送出中又點回原狀的人不算
  */
@@ -3270,7 +3270,7 @@ function checkinItem(player, regular, locked, note, withTagRow) {
 /**
  * 依畫面狀態畫一項報到（design D6）：勾記、aria-pressed、狀態文字（還沒存好是「儲存中」）、號碼、號碼列；跟上次畫的一樣就不動 DOM。
  *
- * @param {object} item checkinItem 回的物件
+ * @param {object} item checkinItem 回的物件，例：{seq: 12, li: <li>, button: <button id="checkin-12">, tagInput: <input id="tag-12">, …}
  * @param {Array<*>} savedRow 這個人已存好的最新那一列，例：[12, '王小明', '0912345678', '匯入', 1, 7]
  * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
  * @return {void}
@@ -3518,7 +3518,7 @@ function checkinSection(token, name, snap, onChanged, kept) {
         item.tagInput.focus();
         return;
       }
-      // 送出時的 opRenderSeq：回應回來前換了畫面就不記說明
+      // 送出時的 opRenderSeq：回應回來前換了畫面就不重畫、不記說明
       const renderSeq = opRenderSeq;
       // 只停用自己的「儲存」（callWithButton 負責）：別人的報到與號碼照常可以按（design D6）
       const result = await opCall(item.tagSave, item.error, 'setTag', [token, name, item.seq, parsed.tag]);
@@ -3531,6 +3531,11 @@ function checkinSection(token, name, snap, onChanged, kept) {
           opCheckin.tagErrors.set(item.seq, result.error);
           opCheckin.view.tagFailed(item.seq, result.error, sentText);
         }
+        return;
+      }
+      // 等回應時換了畫面：畫面與頁首不動、不把使用者拉回去（N4）；只更新已經拿到的資料（design D17）
+      if (renderSeq !== opRenderSeq) {
+        refreshEventCache(name, result.data);
         return;
       }
       let note = '號碼已清掉';
@@ -3590,7 +3595,7 @@ function checkinSection(token, name, snap, onChanged, kept) {
 /**
  * 頁首正在顯示「已報到 N 人」時，換成畫面狀態的人數（design D9）；沒在顯示（不在「名單」分頁）時不動。
  *
- * @param {{pl: Array}} savedSnap 已存好的最新快照
+ * @param {{pl: Array}} savedSnap 已存好的最新快照，例：opEventCache.data.snap（{pl: [[12, '王小明', '0912345678', '匯入', 1, 7]], …}）
  * @return {void}
  * ⚠ 顯示或清空由 eventScreen 換分頁、整頁重畫時決定（paintHeadCount），這裡只換數字
  */
@@ -3798,7 +3803,16 @@ function tagSection(token, name, snap, onChanged, doneText, openSub) {
     parts.push(el('p', { className: 'form-text hint', text: how }), summary, actions);
     // 送出；成功就用新資料重畫整個賽程頁，焦點移到對照表按鈕（下一步通常是打開它）
     const send = async (trigger, replace) => {
+      // 送出時的 opRenderSeq
+      const screenSeq = opRenderSeq;
       const result = await opCall(trigger, error, 'generateTags', [token, name, replace]);
+      // 等回應時換了畫面：畫面與頁首不動、不把使用者拉回去（N4）；成功的話只更新已經拿到的資料（design D17）
+      if (screenSeq !== opRenderSeq) {
+        if (result.ok) {
+          refreshEventCache(name, result.data);
+        }
+        return;
+      }
       if (!result.ok) {
         return;
       }
