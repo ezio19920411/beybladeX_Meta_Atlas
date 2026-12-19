@@ -451,6 +451,21 @@ body {
   margin: 0;
 }
 
+/* 裁判頁、參賽者頁（沒有左格）：左右兩欄一樣寬，頁名在正中間、選色鈕靠右（design D14） */
+.page-head:not(.op-head) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+}
+
+.page-head:not(.op-head) > .page-title {
+  grid-column: 2;
+  text-align: center;
+}
+
+.page-head:not(.op-head) > .btn.accent-toggle {
+  grid-column: 3;
+  justify-self: end;
+}
+
 /* 只佔第一列：賽程名稱那一行不會把按鈕往下撐；放在最右邊（使用者 2026-12-18 要求目錄在選色鈕右邊） */
 .page-head-tools {
   grid-row: 1;
@@ -622,31 +637,7 @@ body {
   margin-left: 0;
 }
 
-/* 第二列（號碼對照表、對戰表的賽程名稱與更新時間）跟頁名一樣置中 */
-.op-head > .page-head-sub {
-  justify-content: center;
-}
-
-.op-head .page-head-event {
-  text-align: center;
-}
-
-.op-head .page-head-stamp {
-  margin-left: 0;
-}
-
-/* 賽程頁四個分頁（renderOp 加的 op-head-tabs）：賽程名稱靠左、「已報到 N 人」靠右，放不下時人數換到下一行靠右（design D13） */
-.op-head.op-head-tabs > .page-head-sub {
-  justify-content: space-between;
-}
-
-.op-head.op-head-tabs .page-head-event {
-  text-align: left;
-}
-
-.op-head.op-head-tabs .page-head-stamp {
-  margin-left: auto;
-}
+/* 第二列沿用 .page-head-sub：每個畫面的賽程名稱都靠左、右邊文字（已報到人數、對戰表的更新時間）靠右（design D13、D14） */
 
 /* 頁首左格的圓鈕（返回、頭像）：跟右上角的換主色鈕一樣是白色圓、沒有框線與陰影（照參考圖） */
 .btn.head-round-btn {
@@ -2590,6 +2581,11 @@ fieldset.field {
 .bracket-actions {
   max-width: 28rem;
   margin: 0 0 var(--s5);
+}
+
+/* 報到階段：上面號碼牌區塊的「號碼對照表」跟「產生第 1 輪」隔開，不要黏在一起（design D14） */
+.tags + .bracket-actions {
+  margin-top: var(--s3);
 }
 
 /* 獨立畫面：區塊自己的標題跟頁名重複，藏起來（讀螢幕軟體照樣用它當區塊名稱）；區塊在最上面，不用再跟上面隔一段 */

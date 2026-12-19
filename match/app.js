@@ -1226,21 +1226,22 @@ let opMe = null;
  *
  * @param {{screen: string, eventName: string}} route opRoute 的結果，例：{screen: 'tags', eventName: '2026 春季賽'}
  * @param {boolean} forced 是不是臨時密碼登入後的強制改密碼，例：false
- * @return {{title: string, back: (Object<string, string>|null), backLabel: string, sub: (string|null)}}
- *   例：{title: '號碼對照表', back: {e: '2026 春季賽'}, backLabel: '回賽程頁', sub: '2026 春季賽'}；
- *   back 是返回鈕要去的網址參數，null 是沒有返回鈕（登入、強制改密碼、賽程清單；賽程清單左格放頭像鈕）；sub 是 null 時不顯示副標
+ * @return {{title: string, back: (Object<string, string>|null), backLabel: string, sub: (string|null), avatar: boolean}}
+ *   例：{title: '號碼對照表', back: {e: '2026 春季賽'}, backLabel: '回賽程頁', sub: '2026 春季賽', avatar: false}；
+ *   back 是返回鈕要去的網址參數，null 是沒有返回鈕；avatar 是 true 時左格放頭像鈕（賽程清單與原本返回清單的畫面，design D14）；sub 是 null 時不顯示副標
  * ⚠ 賽程頁的 title 是 ''：頁名是目前的分頁，由 eventScreen 的 tabBar 寫
  */
 function opHeadSpec(route, forced) {
-  const toList = { title: '', back: {}, backLabel: '回賽程清單', sub: null };
+  // 原本返回賽程清單的畫面：左格改放頭像鈕，回清單走頭像選單或目錄（design D14）
+  const toList = { title: '', back: null, backLabel: '', sub: null, avatar: true };
   if (forced) {
-    return { title: '請先改密碼', back: null, backLabel: '', sub: null };
+    return { title: '請先改密碼', back: null, backLabel: '', sub: null, avatar: false };
   }
   if (route.screen === 'login') {
-    return { title: '登入', back: null, backLabel: '', sub: null };
+    return { title: '登入', back: null, backLabel: '', sub: null, avatar: false };
   }
   if (route.screen === 'register') {
-    return { title: '註冊新帳號', back: {}, backLabel: '回登入畫面', sub: null };
+    return { title: '註冊新帳號', back: {}, backLabel: '回登入畫面', sub: null, avatar: false };
   }
   if (route.screen === 'password') {
     return Object.assign(toList, { title: '改密碼' });
@@ -1257,7 +1258,7 @@ function opHeadSpec(route, forced) {
   if (route.screen === 'event') {
     return Object.assign(toList, { title: '', sub: route.eventName });
   }
-  const toEvent = { back: { e: route.eventName }, backLabel: '回賽程頁', sub: route.eventName };
+  const toEvent = { back: { e: route.eventName }, backLabel: '回賽程頁', sub: route.eventName, avatar: false };
   if (route.screen === 'tags') {
     return Object.assign({ title: '號碼對照表' }, toEvent);
   }
@@ -1267,7 +1268,7 @@ function opHeadSpec(route, forced) {
   if (EVENT_SUB_KINDS.includes(route.screen)) {
     return Object.assign({ title: EVENT_SUB_TITLES[route.screen] }, toEvent);
   }
-  return { title: '賽事配對', back: null, backLabel: '', sub: null };
+  return { title: '賽事配對', back: null, backLabel: '', sub: null, avatar: true };
 }
 
 /**
@@ -1345,7 +1346,8 @@ function avatarMenuRow(picture, label, run) {
 }
 
 /**
- * 賽程清單頁首左格：頭像鈕，按了從按鈕下面長出頭像選單（operator-header spec 的 Avatar menu）。
+ * 頁首左格的頭像鈕（賽程清單與原本返回清單的畫面），按了從按鈕下面長出頭像選單（operator-header spec 的 Avatar menu）。
+ * 不在賽程清單時，選單多一行「賽程清單」（design D14）。
  *
  * @param {{id: string, role: string, avatar: string}|null} me listEvents 回的自己的帳號，例：{id: 'victor', role: 'admin', avatar: ''}；
  *   還沒載入（或載入失敗）時給 null：頭像是灰色圓，選單少了第一行與「帳號管理」，但照樣登出得了
@@ -1366,13 +1368,24 @@ function avatarSlot(me) {
   if (me !== null) {
     rows.push(el('li', { className: 'avatar-menu-who', text: me.id + '（' + me.role + '）' }));
   }
+  const onList = opRoute(location.search, true).screen === 'list';
+  if (!onList) {
+    rows.push(avatarMenuRow(icon('list'), '賽程清單', () => opGo({})));
+  }
   rows.push(avatarMenuRow(icon('image'), '更換大頭貼', () => opGo({ s: 'avatar' })));
   rows.push(avatarMenuRow(icon('key-round'), '改密碼', () => opGo({ s: 'password' })));
   const isAdmin = me !== null && me.role === ROLE_ADMIN;
   if (isAdmin) {
     rows.push(avatarMenuRow(icon('users'), '帳號管理', () => opGo({ s: 'accounts' })));
   }
-  rows.push(avatarMenuRow(icon('log-out'), '登出', logout));
+  // 登出是取代瀏覽紀錄換畫面，opGo 不會擋：報到還沒存好時在這裡擋（design D7、D14）
+  rows.push(avatarMenuRow(icon('log-out'), '登出', () => {
+    if (checkinBusy()) {
+      checkinStatus(MSG_CHECKIN_BUSY);
+      return;
+    }
+    logout();
+  }));
   const panel = el('div', { id: panelId, className: 'avatar-menu head-pop head-pop-left', hidden: true }, [
     el('ul', { className: 'fold-menu-list' }, rows),
   ]);
@@ -1399,6 +1412,31 @@ function setHeadLeft(node) {
     return;
   }
   left.replaceChildren(node);
+}
+
+/** 正在背景補讀自己帳號時用的 token，例：'1765886400000.0.…'；沒有在讀時是 null（同一個 token 不重複送）。 */
+let opMeLoading = null;
+
+/**
+ * 頁首放了頭像鈕、但還沒載入過自己的帳號時（直接打開賽程頁網址、重新載入），背景讀一次 listEvents 的 me 換上真的頭像（design D14）。
+ *
+ * @param {string} token 登入時拿到的 token，例：'1765886400000.0.1765843200000.victor.9f86…'
+ * @return {Promise<void>}
+ * ⚠ 不跑讀取條（不是人按的）；失敗就留著灰色頭像；回來時換了帳號、已經有 opMe、或頁首左格已經不是頭像鈕就不換
+ */
+async function loadMeForHead(token) {
+  if (opMeLoading === token) {
+    return;
+  }
+  opMeLoading = token;
+  const result = await callApi('listEvents', [token]);
+  opMeLoading = null;
+  const sameToken = storageGet('token') === token;
+  const avatarShown = document.getElementById('op-avatar-toggle') !== null;
+  const canShow = result.ok && sameToken && avatarShown && opMe === null;
+  if (canShow) {
+    setHeadAvatar(result.data.me);
+  }
 }
 
 /**
@@ -1480,16 +1518,17 @@ function renderOp(moveFocus) {
   document.getElementById('op-head-title').textContent = head.title;
   if (head.back !== null) {
     setHeadLeft(headBackButton(head.back, head.backLabel));
-  } else if (!forced && route.screen === 'list') {
-    // 先用上次載入的帳號，清單載入完 setHeadAvatar 再換成最新的
+  } else if (head.avatar) {
+    // 先用上次載入的帳號；賽程清單與更換大頭貼自己會讀，其他畫面還沒載入過時背景補讀（design D14）
     setHeadLeft(avatarSlot(opMe));
+    const readsMeItself = route.screen === 'list' || route.screen === 'avatar';
+    if (opMe === null && !readsMeItself) {
+      loadMeForHead(token);
+    }
   } else {
     setHeadLeft(null);
   }
   setHeadEvent(head.sub);
-  // 賽程頁四個分頁：第二排賽程名稱靠左、「已報到 N 人」靠右；獨立畫面維持置中（使用者 2026-12-19 要求，design D13）
-  const onEventTabs = !forced && route.screen === 'event';
-  document.getElementById('op-head').classList.toggle('op-head-tabs', onEventTabs);
   // 先清掉上一個畫面放在頁首右格的按鈕，要放的畫面（賽程頁）在底下組畫面時再放回去
   setHeadTools(null);
   // 最後更新時間只有投影對戰表會寫，換畫面先清空
@@ -2623,18 +2662,40 @@ function foldNav(openSub) {
       closeHeadPop();
       return;
     }
-    if (items.length === 0) {
-      menu.replaceChildren(el('p', { className: 'hint fold-menu-empty', text: '資料還沒載入' }));
-    } else {
-      const rows = items.map((entry) => foldMenuRow(entry, openSub));
-      menu.replaceChildren(el('ul', { className: 'fold-menu-list' }, rows));
+    // 第一行固定是「賽程清單」：左格改成頭像鈕後，回清單從這裡走（design D14）
+    const rows = [foldListRow()];
+    for (const entry of items) {
+      rows.push(foldMenuRow(entry, openSub));
     }
+    const parts = [el('ul', { className: 'fold-menu-list' }, rows)];
+    if (items.length === 0) {
+      parts.push(el('p', { className: 'hint fold-menu-empty', text: '資料還沒載入' }));
+    }
+    menu.replaceChildren(...parts);
     openHeadPop(toggle, menu);
   });
   const setItems = (next) => {
     items = next;
   };
   return { node: node, setItems: setItems };
+}
+
+/**
+ * 「目錄」第一行「賽程清單」（design D14）：點了先收起目錄，再回賽程清單。
+ *
+ * @return {HTMLLIElement} 一行
+ * ⚠ 走 opGo：報到還沒存好時會被擋下並顯示提示
+ */
+function foldListRow() {
+  const item = el('button', { className: 'fold-menu-item', type: 'button', 'data-danger': 'false' }, [
+    el('span', { className: 'fold-menu-icon' }, [icon('list')]),
+    el('span', { className: 'fold-menu-text' }, [el('span', { className: 'fold-menu-title', text: '賽程清單' })]),
+  ]);
+  item.addEventListener('click', () => {
+    closeHeadPop();
+    opGo({});
+  });
+  return el('li', {}, [item]);
 }
 
 /**
@@ -3014,20 +3075,33 @@ function queueTap(queue, saved, seq) {
 }
 
 /**
- * 頁首「已報到 N 人」的文字（operator-header spec），N 是畫面上打勾的人（含還在儲存的）。
+ * 頁首「已報到 N 人」的文字（operator-header spec），N 是畫面上打勾的人（含還在儲存的）；手動號碼模式、第 1 輪前有人沒號碼時後面加「未輸入號碼 M 人」（design D14）。
  *
- * @param {{pl: Array}} savedSnap 已存好的快照
+ * @param {{ev: Array, pl: Array, rd: Array}} savedSnap 已存好的快照
  * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
- * @return {string} 例：'已報到 28 人'
+ * @return {string} 例：'已報到 28 人'、'已報到 28 人．未輸入號碼 3 人'
  */
 function rosterCountText(savedSnap, queue) {
+  const screen = checkinScreenState(savedSnap, queue);
   let count = 0;
-  for (const isIn of checkinScreenState(savedSnap, queue).values()) {
-    if (isIn) {
-      count += 1;
+  // 畫面上打勾、但還沒有號碼的人數
+  let untagged = 0;
+  for (const row of savedSnap.pl) {
+    if (!screen.get(row[SNAP_PL.seq])) {
+      continue;
+    }
+    count += 1;
+    if (row[SNAP_PL.tag] === null) {
+      untagged += 1;
     }
   }
-  return '已報到 ' + count + ' 人';
+  const text = '已報到 ' + count + ' 人';
+  const manualBeforeRound1 = savedSnap.ev[SNAP_EV.tagMode] === TAG_MODE_MANUAL && savedSnap.rd.length === 0;
+  const showUntagged = manualBeforeRound1 && untagged > 0;
+  if (showUntagged) {
+    return text + '．未輸入號碼 ' + untagged + ' 人';
+  }
+  return text;
 }
 
 /**
@@ -6332,7 +6406,8 @@ function avatarScreen(token) {
     what: '大頭貼',
     skeleton: el('div', { className: 'avatar-current' }, [el('span', { className: 'avatar avatar-big avatar-pending', 'aria-hidden': 'true' })]),
     render: (data) => {
-      opMe = data.me;
+      // 頁首左格也是頭像鈕（design D14）：一起換成真的頭像
+      setHeadAvatar(data.me);
       box.replaceChildren(avatarPickStage(token, box, data.me));
     },
   });
