@@ -22,11 +22,14 @@
   <!-- 三種畫面都在這個檔案，app.js 依網址參數 v 只顯示其中一個（design D1） -->
   <main class="page">
     <section id="view-op" class="view" data-view="op" hidden>
-      <!-- 標題列：右邊的空位給目錄鈕，只有賽程頁會放東西進去（app.js 的 setHeadTools）；
-           站名底下那一行是目前賽程的名稱，賽程頁、號碼對照表、對戰表才顯示（app.js 的 setHeadEvent） -->
-      <div id="op-head" class="page-head">
-        <h1 class="page-title"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg></span>賽事配對</h1>
-        <div id="op-head-tools" class="page-head-tools"></div>
+      <!-- 頁首（design D6）：左格（賽程清單是頭像鈕、其他畫面是返回鈕、登入與強制改密碼是空的）｜置中的頁名｜右格（換主色鈕，賽程頁再加目錄鈕）；
+           第二列是號碼對照表、對戰表的賽程名稱與對戰表的最後更新時間。四個位置都由 app.js 的 renderOp 依網址重設；捲動時黏在最上面 -->
+      <div id="op-head" class="page-head op-head">
+        <div id="op-head-left" class="op-head-left"></div>
+        <h1 id="op-head-title" class="page-title op-head-title" tabindex="-1">賽事配對</h1>
+        <div id="op-head-right" class="op-head-right">
+          <div id="op-head-tools" class="page-head-tools"></div>
+        </div>
         <div class="page-head-sub">
           <p id="op-head-event" class="page-head-event" hidden></p>
           <p id="op-head-stamp" class="page-head-stamp"></p>

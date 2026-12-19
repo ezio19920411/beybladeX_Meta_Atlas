@@ -577,14 +577,85 @@ body {
   border-radius: 999px;
 }
 
-/* 有按鈕時（賽程頁）標題列捲動時黏在畫面最上面；底色跟頁面一樣，蓋住捲上去的內容 */
-.page-head.is-sticky {
+/*
+ * 操作者頁的頁首（design D6）：左格（頭像鈕或返回鈕）｜置中的頁名｜右格（換主色、賽程頁的目錄），第二列是副標。
+ * 兩側欄至少放得下自己的按鈕、空間夠時一樣寬，頁名才會落在整條的正中間；每個畫面都黏在最上面，底色蓋住捲上去的內容
+ */
+.page-head.op-head {
   --head-pad: var(--s2);
   position: sticky;
   top: 0;
   z-index: 1020;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: var(--s3);
   padding: var(--head-pad) 0;
   background: var(--paper);
+}
+
+.op-head-left {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  justify-self: start;
+}
+
+/* 多一個 .op-head 提高權重，蓋過 .page-head > .page-title 的第 1 欄 */
+.page-head.op-head > .op-head-title {
+  grid-row: 1;
+  grid-column: 2;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 換主色鈕在左、目錄鈕在右（使用者 2026-12-18 要求目錄在最右邊） */
+.op-head-right {
+  grid-row: 1;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+}
+
+/* 右格是 flex：換主色鈕原本在網格裡靠 margin-left 跟站名隔開，這裡不需要 */
+.op-head-right > .btn.accent-toggle {
+  margin-left: 0;
+}
+
+/* 第二列（號碼對照表、對戰表的賽程名稱與更新時間）跟頁名一樣置中 */
+.op-head > .page-head-sub {
+  justify-content: center;
+}
+
+.op-head .page-head-event {
+  text-align: center;
+}
+
+.op-head .page-head-stamp {
+  margin-left: 0;
+}
+
+/* 頁首左格的圓鈕（返回、頭像）：跟右上角的換主色鈕一樣是白色圓、沒有框線與陰影（照參考圖） */
+.btn.head-round-btn {
+  --bs-btn-border-width: 0;
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--card);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--card-2);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--press);
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* 頭像鈕：頭像填滿整顆圓鈕 */
+.btn.avatar-btn {
+  overflow: visible;
 }
 
 /* 頁首：靛藍小方塊（內含圖示）＋站名 */
@@ -909,15 +980,10 @@ body {
   margin-bottom: 0;
 }
 
-/* 返回鈕的兩段文字：電腦版顯示「回賽程清單」，手機版底部列換成「返回」 */
-.label-short {
-  display: none;
-}
-
 /*
- * 手機版底部列（寬度小於 768px）：返回鈕佔左半、動作鈕佔右半，固定在螢幕最下面，像 App 的分頁列。
- * 兩個工具列各自 position: fixed 拼成一條；整條的白底與上框線由 .has-app-bar::after 畫。
- * 電腦版不受影響：返回鈕留在標題上方、動作鈕留在內容底下。
+ * 手機版底部列（寬度小於 768px）：動作鈕固定在螢幕最下面、整條平分（design D7：返回鈕在頁首左格，不在這裡），像 App 的分頁列。
+ * 3 顆跳轉＋重新整理各 25%、4 顆跳轉＋重新整理各 20%、只有重新整理時整條；整條的白底與上框線由 .has-app-bar::after 畫。
+ * 裁判頁、參賽者頁左邊另有分頁列，動作鈕的寬度由後面的 .has-tabs 規則改掉。電腦版不受影響：動作鈕留在內容底下。
  */
 @media (max-width: 47.98rem) {
   .has-app-bar {
@@ -940,30 +1006,22 @@ body {
     box-shadow: 0 -2px 8px rgba(30, 30, 70, 0.05);
   }
 
-  .has-app-bar > .app-bar-back,
+  /* 只設 right、不設 left：有分頁列的頁面把寬度改窄時，動作鈕要留在最右邊 */
   .has-app-bar > .app-bar-actions {
     position: fixed;
+    right: 0;
     bottom: var(--app-bar-bottom);
     z-index: 1031;
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: 0;
-    width: 50%;
+    width: 100%;
     height: var(--app-bar-h);
     margin: 0;
   }
 
-  .has-app-bar > .app-bar-back {
-    left: 0;
-  }
-
-  .has-app-bar > .app-bar-actions {
-    right: 0;
-  }
-
   /* 底部列的按鈕：圖示在上、小字在下，填滿整格；按下時才有底色，避免手機上 hover 底色黏住 */
-  .app-bar-back .btn,
   .app-bar-actions .btn {
     --bs-btn-color: var(--ink-2);
     --bs-btn-bg: transparent;
@@ -987,30 +1045,16 @@ body {
     border-radius: 0;
   }
 
-  .app-bar-back .btn:hover {
-    text-decoration: none;
-  }
-
   /* 整格貼著螢幕邊緣，focus 框往內縮才不會被切掉 */
-  .app-bar-back .btn:focus-visible,
   .app-bar-actions .btn:focus-visible {
     outline-offset: -4px;
   }
 
   /* 字縮小了，圖示和處理中的轉圈另外給固定大小，轉圈時高度不跳動 */
-  .app-bar-back .icon,
   .app-bar-actions .icon,
   .app-bar-actions .btn[aria-busy="true"]::before {
     width: 1.375rem;
     height: 1.375rem;
-  }
-
-  .app-bar-back .label-full {
-    display: none;
-  }
-
-  .app-bar-back .label-short {
-    display: inline;
   }
 
   /* 動作失敗的訊息浮在底部列正上方，按鈕附近就看得到；沒內容時照樣由 .form-error:empty 藏起來 */
@@ -1029,21 +1073,6 @@ body {
   }
 }
 
-/* 帳號列的「victor（admin）」，把按鈕推到右邊 */
-.account-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  margin-right: auto;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.account-name .icon {
-  font-size: var(--t-xl);
-  color: var(--ink-2);
-}
-
 /*
  * 一排寬度一樣的按鈕：每顆一欄、欄寬都等於最寬那顆。
  * 藏起來的按鈕（hidden）不佔欄位，剩下的照樣等寬。
@@ -1060,17 +1089,6 @@ body {
 .item-actions:not(.confirm) .btn {
   padding-inline: var(--s2);
   white-space: nowrap;
-}
-
-/* 手機寬度放不下一整排：帳號名稱自己一行，按鈕在下一行填滿整行 */
-@media (max-width: 30rem) {
-  .account-name {
-    flex-basis: 100%;
-  }
-
-  .account-name ~ .btn-row {
-    flex: 1 1 100%;
-  }
 }
 
 /* ===== 登入、註冊、改密碼 ===== */
@@ -1206,15 +1224,97 @@ a.event-item:active {
   gap: var(--s2);
 }
 
+/*
+ * 頭像（account-avatar spec）：有大頭貼是 <img>，沒有時是主色圓底＋帳號名第一個字（白字，對比由 run-checks 的配色檢查把關）。
+ * 大小由第二個 class 決定：avatar-row（帳號清單）、avatar-head（頁首頭像鈕）、avatar-big（更換大頭貼畫面）
+ */
 .avatar {
   display: grid;
   flex: none;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  color: var(--tone-sky-fg);
-  background: var(--tone-sky-bg);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-primary);
+  background: var(--primary);
   border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-head {
+  width: var(--tap);
+  height: var(--tap);
+  font-size: var(--t-lg);
+}
+
+.avatar-row {
+  font-size: var(--t-sm);
+}
+
+.avatar-big {
+  width: 8rem;
+  height: 8rem;
+  font-size: 3rem;
+}
+
+/* 還沒載入帳號時的頭像：灰色圓，不放字 */
+.avatar-pending {
+  background: var(--line-soft);
+}
+
+/* ===== 更換大頭貼（design D4、D8） ===== */
+
+/* 選圖與裁切兩段共用的卡片：內容直排、間距一致 */
+.avatar-box {
+  max-width: 28rem;
+}
+
+.avatar-box .card-body {
+  display: grid;
+  gap: var(--s3);
+}
+
+.avatar-current {
+  display: flex;
+  justify-content: center;
+}
+
+/* 裁切區：正方形，寬度跟著卡片縮，最大 288px（等於 app.js 的 CROP_SIDE） */
+.crop-stage {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 18rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+/* touch-action: none：手指拖曳與雙指縮放交給 app.js，不讓瀏覽器捲頁或放大整頁 */
+.crop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.crop-canvas:active {
+  cursor: grabbing;
+}
+
+/* 圓框：圓外壓暗，圓內就是存下來的範圍；不接收點擊，拖曳照樣落在 canvas 上 */
+.crop-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.crop-hint {
+  margin: 0;
 }
 
 /* 每顆按鈕一格、大小一樣：手機兩欄，寬螢幕四欄 */
@@ -1496,7 +1596,7 @@ a.event-item:active {
 
 /* ===== 可摺疊區塊與目錄 ===== */
 
-/* 賽程頁的目錄鈕：放在標題列右邊（黏住由 .page-head.is-sticky 負責） */
+/* 賽程頁的目錄鈕：放在頁首右格、換主色鈕的右邊（黏住由 .page-head.op-head 負責） */
 .fold-nav {
   display: flex;
 }
@@ -2463,31 +2563,15 @@ fieldset.field {
 }
 
 /*
- * 手機版：返回｜跳轉按鈕 3～4 顆｜重新整理，每格一樣寬。
- * --app-bar-cell 是一格的寬度：3 顆是五等分、4 顆是六等分；跳轉按鈕和「重新整理」一起排在右邊那條工具列裡。
+ * 手機版：跳轉按鈕 3～4 顆｜重新整理，跟整條底部列一樣寬、每格一樣寬（3 顆各 25%、4 顆各 20%，design D7）。
+ * 跳轉按鈕和「重新整理」排在同一條工具列裡，等寬由 .app-bar-actions 的網格負責
  */
 @media (max-width: 47.98rem) {
   .jump-set {
     display: contents;
   }
 
-  .has-jumps-3 {
-    --app-bar-cell: 20%;
-  }
-
-  .has-jumps-4 {
-    --app-bar-cell: calc(100% / 6);
-  }
-
-  .has-jumps > .app-bar-back {
-    width: var(--app-bar-cell);
-  }
-
-  .has-jumps > .app-bar-actions {
-    width: calc(100% - var(--app-bar-cell));
-  }
-
-  /* 五、六等分時一格比較窄，字不折行 */
+  /* 四、五等分時一格比較窄，字不折行 */
   .has-jumps > .app-bar-actions .btn {
     white-space: nowrap;
   }
@@ -3891,9 +3975,7 @@ div.checkin-item[data-checked="true"] .badge {
   }
 
   /* 底部列其他按鈕是透明的，按下去不往下沉、不出現下緣 */
-  .app-bar-back .btn:active,
   .app-bar-actions .btn:active,
-  .app-bar-back .btn:focus-visible,
   .app-bar-actions .btn:focus-visible {
     transform: none;
     box-shadow: none;
@@ -3995,6 +4077,33 @@ div.checkin-item[data-checked="true"] .badge {
 .fold-menu.head-pop,
 .page-head:not(:has(.fold-nav-btn)) .accent-panel.head-pop {
   border-top-right-radius: 0;
+}
+
+/*
+ * 頁首最左邊那顆按鈕（操作者頁的頭像鈕）：上面兩條的左右鏡像，選單左緣跟按鈕左緣切齊、選單左上角不圓。
+ * 跟上面的頸部規則同權重、寫在後面才蓋得過
+ */
+.page-head .btn.avatar-btn[aria-expanded="true"]::after {
+  right: calc(-1 * var(--pop-flare));
+  left: 0;
+  background:
+    radial-gradient(circle at 100% 0, transparent var(--pop-flare), var(--card) calc(var(--pop-flare) + 0.5px)) right 0 bottom 1px / var(--pop-flare) var(--pop-flare) no-repeat,
+    linear-gradient(var(--card), var(--card)) left top / calc(100% - var(--pop-flare)) 100% no-repeat;
+}
+
+.head-pop.head-pop-left {
+  right: auto;
+  left: 0;
+  border-top-left-radius: 0;
+}
+
+/* 頭像選單第一行：帳號名與角色，只是說明、不能點 */
+.avatar-menu-who {
+  padding: var(--s2) var(--s2) var(--s3);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: var(--s1);
 }
 
 /*

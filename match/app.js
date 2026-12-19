@@ -58,6 +58,7 @@ const EL_PROPS = new Set([
   'id', 'className', 'type', 'name', 'value', 'placeholder', 'autocomplete', 'inputMode',
   'maxLength', 'minLength', 'required', 'disabled', 'checked', 'hidden', 'htmlFor', 'title',
   'href', 'target', 'rel', 'tabIndex', 'autocapitalize', 'spellcheck', 'accept',
+  'src', 'alt', 'min', 'max', 'step', 'width', 'height',
 ]);
 
 /** 存不進 localStorage 時給使用者看的訊息。 */
@@ -477,12 +478,13 @@ const ICONS = {
   'circle-pause': [['circle', { cx: '12', cy: '12', r: '10' }], ['line', { x1: '10', x2: '10', y1: '15', y2: '9' }], ['line', { x1: '14', x2: '14', y1: '15', y2: '9' }]],
   'users': [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['path', { d: 'M16 3.128a4 4 0 0 1 0 7.744' }], ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87' }], ['circle', { cx: '9', cy: '7', r: '4' }]],
   'user': [['path', { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' }], ['circle', { cx: '12', cy: '7', r: '4' }]],
-  'circle-user': [['circle', { cx: '12', cy: '12', r: '10' }], ['circle', { cx: '12', cy: '10', r: '3' }], ['path', { d: 'M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662' }]],
   'user-cog': [['path', { d: 'M10 15H6a4 4 0 0 0-4 4v2' }], ['path', { d: 'm14.305 16.53.923-.382' }], ['path', { d: 'm15.228 13.852-.923-.383' }], ['path', { d: 'm16.852 12.228-.383-.923' }], ['path', { d: 'm16.852 17.772-.383.924' }], ['path', { d: 'm19.148 12.228.383-.923' }], ['path', { d: 'm19.53 18.696-.382-.924' }], ['path', { d: 'm20.772 13.852.924-.383' }], ['path', { d: 'm20.772 16.148.924.383' }], ['circle', { cx: '18', cy: '15', r: '3' }], ['circle', { cx: '9', cy: '7', r: '4' }]],
   'user-plus': [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: '9', cy: '7', r: '4' }], ['line', { x1: '19', x2: '19', y1: '8', y2: '14' }], ['line', { x1: '22', x2: '16', y1: '11', y2: '11' }]],
   'trash-2': [['path', { d: 'M10 11v6' }], ['path', { d: 'M14 11v6' }], ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' }], ['path', { d: 'M3 6h18' }], ['path', { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }]],
   'trophy': [['path', { d: 'M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2' }], ['path', { d: 'M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2' }], ['path', { d: 'M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3' }], ['path', { d: 'M4 22h16' }], ['path', { d: 'M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z' }], ['path', { d: 'M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3' }]],
   'check': [['path', { d: 'M20 6 9 17l-5-5' }]],
+  'image': [['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' }], ['circle', { cx: '9', cy: '9', r: '2' }], ['path', { d: 'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21' }]],
+  'x': [['path', { d: 'M18 6 6 18' }], ['path', { d: 'm6 6 12 12' }]],
   'shuffle': [['path', { d: 'm18 14 4 4-4 4' }], ['path', { d: 'm18 2 4 4-4 4' }], ['path', { d: 'M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22' }], ['path', { d: 'M2 6h1.972a4 4 0 0 1 3.6 2.2' }], ['path', { d: 'M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45' }]],
   'list-ordered': [['path', { d: 'M11 5h10' }], ['path', { d: 'M11 12h10' }], ['path', { d: 'M11 19h10' }], ['path', { d: 'M4 4h1v5' }], ['path', { d: 'M4 9h2' }], ['path', { d: 'M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02' }]],
   'file-spreadsheet': [['path', { d: 'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' }], ['path', { d: 'M14 2v5a1 1 0 0 0 1 1h5' }], ['path', { d: 'M8 13h2' }], ['path', { d: 'M14 13h2' }], ['path', { d: 'M8 17h2' }], ['path', { d: 'M14 17h2' }]],
@@ -792,6 +794,7 @@ function watchHeadPop() {
  * @param {string} viewId 要放進哪個畫面的頁首，例：'view-p'
  * @return {void}
  * ⚠ 每個顏色是整塊可點的按鈕，選中的那個 aria-pressed="true"、圓點裡打勾；顏色由 app.css 的 [data-accent] 決定
+ * ⚠ 操作者頁的按鈕放進頁首右格、目錄鈕的左邊（design D6）；裁判頁、參賽者頁照舊放在 .page-head 最後面
  */
 function mountAccentPicker(viewId) {
   const head = document.querySelector('#' + viewId + ' .page-head');
@@ -823,6 +826,12 @@ function mountAccentPicker(viewId) {
       closeHeadPop();
     }
   });
+  const rightSlot = head.querySelector('.op-head-right');
+  if (rightSlot !== null) {
+    rightSlot.prepend(toggle);
+    head.append(panel);
+    return;
+  }
   head.append(toggle, panel);
 }
 
@@ -902,7 +911,7 @@ function tabBar(idPrefix, tabs, headId) {
 
 // ===== 8. 操作者頁 =====
 //
-// 畫面由網址決定：e＝賽程名稱（賽程頁）、s＝register（註冊）／accounts（帳號管理）／password（改密碼）／create（建立賽程）。
+// 畫面由網址決定：e＝賽程名稱（賽程頁）、s＝register（註冊）／accounts（帳號管理）／password（改密碼）／avatar（更換大頭貼）／create（建立賽程）。
 // 沒有 token 時一律是登入或註冊，網址的 e、s 照樣留著，登入後回到原本要去的畫面。
 // 換畫面用 history.pushState，手機的「上一頁」才會回到上一個畫面。
 
@@ -931,7 +940,7 @@ function startOp() {
  * @param {string} search 網址的查詢字串，例：'?e=2026%20%E6%98%A5%E5%AD%A3%E8%B3%BD'
  * @param {boolean} loggedIn 有沒有存 token，例：true
  * @return {{screen: string, eventName: string}} screen 是 'login'、'register'、'list'、'event'、'tags'（號碼對照表）、'board'（投影對戰表）、
- *   'accounts'、'password' 或 'create'，例：{screen: 'event', eventName: '2026 春季賽'}
+ *   'accounts'、'password'、'avatar'（更換大頭貼）或 'create'，例：{screen: 'event', eventName: '2026 春季賽'}
  */
 function opRoute(search, loggedIn) {
   const params = new URLSearchParams(search);
@@ -946,7 +955,7 @@ function opRoute(search, loggedIn) {
     }
     return { screen: 'login', eventName: '' };
   }
-  const isAccountScreen = screenParam === 'accounts' || screenParam === 'password';
+  const isAccountScreen = screenParam === 'accounts' || screenParam === 'password' || screenParam === 'avatar';
   if (isAccountScreen) {
     return { screen: screenParam, eventName: '' };
   }
@@ -999,22 +1008,19 @@ function opGo(params, replace) {
 }
 
 /**
- * 換掉操作者頁標題列（「賽事配對」那一行）右邊的按鈕；有按鈕時標題列捲動時黏在畫面最上面。
+ * 換掉頁首右格裡畫面自己的按鈕（賽程頁的目錄鈕）；換主色鈕固定在它左邊，不在這裡換。
  *
- * @param {HTMLElement|null} node 要放的按鈕，例：foldNav().node；給 null 就清空並取消黏住
+ * @param {HTMLElement|null} node 要放的按鈕，例：foldNav().node；給 null 就清空
  * @return {void}
- * ⚠ 標題列在 #op-body 外面，換畫面不會跟著重畫，所以 renderOp 每次都要先給 null 清掉
+ * ⚠ 頁首在 #op-body 外面，換畫面不會跟著重畫，所以 renderOp 每次都要先給 null 清掉
  */
 function setHeadTools(node) {
-  const head = document.getElementById('op-head');
   const tools = document.getElementById('op-head-tools');
   if (node === null) {
     tools.replaceChildren();
-    head.classList.remove('is-sticky');
     return;
   }
   tools.replaceChildren(node);
-  head.classList.add('is-sticky');
 }
 
 /**
@@ -1051,32 +1057,235 @@ function headStamp(id, className, text) {
   return stamp;
 }
 
+/** 賽程清單最近一次載入的自己的帳號，頭像鈕用；還沒載入過、或登出後是 null。例：{id: 'victor', role: 'admin', avatar: ''} */
+let opMe = null;
+
 /**
- * 依網址與登入狀態重畫操作者頁。
+ * 操作者頁每個畫面的頁名、返回鈕去處與副標（design D6，operator-header spec 的 Back button targets）。
  *
- * @param {boolean} moveFocus true 時捲回頂端並把焦點移到新畫面的標題（換畫面時用；第一次載入不移），例：true
+ * @param {{screen: string, eventName: string}} route opRoute 的結果，例：{screen: 'tags', eventName: '2026 春季賽'}
+ * @param {boolean} forced 是不是臨時密碼登入後的強制改密碼，例：false
+ * @return {{title: string, back: (Object<string, string>|null), backLabel: string, sub: (string|null)}}
+ *   例：{title: '號碼對照表', back: {e: '2026 春季賽'}, backLabel: '回賽程頁', sub: '2026 春季賽'}；
+ *   back 是返回鈕要去的網址參數，null 是沒有返回鈕（登入、強制改密碼、賽程清單；賽程清單左格放頭像鈕）；sub 是 null 時不顯示副標
+ */
+function opHeadSpec(route, forced) {
+  const toList = { title: '', back: {}, backLabel: '回賽程清單', sub: null };
+  if (forced) {
+    return { title: '請先改密碼', back: null, backLabel: '', sub: null };
+  }
+  if (route.screen === 'login') {
+    return { title: '登入', back: null, backLabel: '', sub: null };
+  }
+  if (route.screen === 'register') {
+    return { title: '註冊新帳號', back: {}, backLabel: '回登入畫面', sub: null };
+  }
+  if (route.screen === 'password') {
+    return Object.assign(toList, { title: '改密碼' });
+  }
+  if (route.screen === 'accounts') {
+    return Object.assign(toList, { title: '帳號管理' });
+  }
+  if (route.screen === 'create') {
+    return Object.assign(toList, { title: '建立賽程' });
+  }
+  if (route.screen === 'avatar') {
+    return Object.assign(toList, { title: '更換大頭貼' });
+  }
+  if (route.screen === 'event') {
+    return Object.assign(toList, { title: route.eventName });
+  }
+  const toEvent = { back: { e: route.eventName }, backLabel: '回賽程頁', sub: route.eventName };
+  if (route.screen === 'tags') {
+    return Object.assign({ title: '號碼對照表' }, toEvent);
+  }
+  if (route.screen === 'board') {
+    return Object.assign({ title: '對戰表' }, toEvent);
+  }
+  return { title: '賽事配對', back: null, backLabel: '', sub: null };
+}
+
+/**
+ * 頁首左格的圓形返回鈕（照參考圖：圓鈕只放「‹」，去哪裡寫在 aria-label 與滑鼠停留提示）。
+ *
+ * @param {Object<string, string>} params 按了要去的畫面的網址參數，例：{e: '2026 春季賽'}；{} 是賽程清單（沒登入時是登入畫面）
+ * @param {string} label 去處的說明，例：'回賽程頁'
+ * @return {HTMLButtonElement} 按鈕
+ */
+function headBackButton(params, label) {
+  const back = el('button', { id: 'op-head-back', className: 'btn head-round-btn', type: 'button', title: label, 'aria-label': label }, [icon('chevron-left')]);
+  back.addEventListener('click', () => opGo(params));
+  return back;
+}
+
+/** 大頭貼 data URL 必須的開頭；跟 Code.gs 的 AVATAR_PREFIX 一樣（run-checks 會比對）。 */
+const AVATAR_PREFIX = 'data:image/jpeg;base64,';
+
+/** 大頭貼 data URL 的最多字元數；跟 Code.gs 的 AVATAR_MAX_CHARS 一樣（run-checks 會比對）。 */
+const AVATAR_MAX_CHARS = 45000;
+
+/**
+ * 預設頭像上的字：帳號名的第一個字，英文字母轉大寫。
+ *
+ * @param {string} id 帳號，例：'victor'、'小明'
+ * @return {string} 例：'V'、'小'；表情符號整個保留（'😀abc' 回 '😀'）；空字串回 '?'
+ * ⚠ 用 Array.from 取第一個字：直接取 [0] 會把表情符號切成半個
+ */
+function avatarInitial(id) {
+  const first = Array.from(String(id).trim())[0];
+  if (first === undefined) {
+    return '?';
+  }
+  if (/^[a-z]$/.test(first)) {
+    return first.toUpperCase();
+  }
+  return first;
+}
+
+/**
+ * 一個頭像：有大頭貼時是圖片，沒有時是主色圓底＋帳號名第一個字（account-avatar spec 的 Default avatar）。
+ *
+ * @param {string} id 帳號，例：'victor'
+ * @param {string} avatar 大頭貼 data URL，例：'data:image/jpeg;base64,/9j/…'；沒有時是 ''
+ * @param {string} sizeClass 大小的 class，例：'avatar-head'（頁首）、'avatar-row'（帳號清單）、'avatar-big'（更換大頭貼畫面）
+ * @return {HTMLElement} <img class="avatar …"> 或 <span class="avatar avatar-initial …">；兩種都是裝飾，帳號名由旁邊的文字或按鈕的 aria-label 說
+ * ⚠ 不是 JPEG data URL 的值（試算表被手動改過）一律當成沒有大頭貼，不放進 src
+ */
+function avatarNode(id, avatar, sizeClass) {
+  const usable = typeof avatar === 'string' && avatar.startsWith(AVATAR_PREFIX);
+  if (usable) {
+    return el('img', { className: 'avatar ' + sizeClass, src: avatar, alt: '' });
+  }
+  return el('span', { className: 'avatar avatar-initial ' + sizeClass, 'aria-hidden': 'true', text: avatarInitial(id) });
+}
+
+/**
+ * 頭像選單的一行：左邊圓形圖示、右邊文字；點了先收起選單再做事（外觀跟「目錄」一樣）。
+ *
+ * @param {SVGSVGElement} picture 圖示，例：icon('key-round')
+ * @param {string} label 文字，例：'改密碼'
+ * @param {function(): void} run 點了要做的事，例：() => opGo({ s: 'password' })
+ * @return {HTMLLIElement} 一行
+ */
+function avatarMenuRow(picture, label, run) {
+  const item = el('button', { className: 'fold-menu-item', type: 'button', 'data-danger': 'false' }, [
+    el('span', { className: 'fold-menu-icon' }, [picture]),
+    el('span', { className: 'fold-menu-text' }, [el('span', { className: 'fold-menu-title', text: label })]),
+  ]);
+  item.addEventListener('click', () => {
+    closeHeadPop();
+    run();
+  });
+  return el('li', {}, [item]);
+}
+
+/**
+ * 賽程清單頁首左格：頭像鈕，按了從按鈕下面長出頭像選單（operator-header spec 的 Avatar menu）。
+ *
+ * @param {{id: string, role: string, avatar: string}|null} me listEvents 回的自己的帳號，例：{id: 'victor', role: 'admin', avatar: ''}；
+ *   還沒載入（或載入失敗）時給 null：頭像是灰色圓，選單少了第一行與「帳號管理」，但照樣登出得了
+ * @return {HTMLElement} 放進 #op-head-left 的節點
+ * ⚠ 選單放在左格裡、左格沒有定位，選單的位置照樣以整條頁首為準（app.css 的 .head-pop）
+ */
+function avatarSlot(me) {
+  const panelId = 'op-avatar-menu';
+  let picture = el('span', { className: 'avatar avatar-head avatar-pending', 'aria-hidden': 'true' });
+  if (me !== null) {
+    picture = avatarNode(me.id, me.avatar, 'avatar-head');
+  }
+  const toggle = el('button', {
+    id: 'op-avatar-toggle', className: 'btn head-round-btn avatar-btn head-pop-btn', type: 'button',
+    title: '帳號選單', 'aria-label': '帳號選單', 'aria-expanded': 'false', 'aria-controls': panelId,
+  }, [picture]);
+  const rows = [];
+  if (me !== null) {
+    rows.push(el('li', { className: 'avatar-menu-who', text: me.id + '（' + me.role + '）' }));
+  }
+  rows.push(avatarMenuRow(icon('image'), '更換大頭貼', () => opGo({ s: 'avatar' })));
+  rows.push(avatarMenuRow(icon('key-round'), '改密碼', () => opGo({ s: 'password' })));
+  const isAdmin = me !== null && me.role === ROLE_ADMIN;
+  if (isAdmin) {
+    rows.push(avatarMenuRow(icon('users'), '帳號管理', () => opGo({ s: 'accounts' })));
+  }
+  rows.push(avatarMenuRow(icon('log-out'), '登出', logout));
+  const panel = el('div', { id: panelId, className: 'avatar-menu head-pop head-pop-left', hidden: true }, [
+    el('ul', { className: 'fold-menu-list' }, rows),
+  ]);
+  toggle.addEventListener('click', () => {
+    if (panel.hidden) {
+      openHeadPop(toggle, panel);
+    } else {
+      closeHeadPop();
+    }
+  });
+  return el('div', { className: 'avatar-slot' }, [toggle, panel]);
+}
+
+/**
+ * 換掉頁首左格（返回鈕、頭像鈕或空的）。
+ *
+ * @param {HTMLElement|null} node 要放的東西，例：headBackButton({}, '回賽程清單')；給 null 就清空
+ * @return {void}
+ */
+function setHeadLeft(node) {
+  const left = document.getElementById('op-head-left');
+  if (node === null) {
+    left.replaceChildren();
+    return;
+  }
+  left.replaceChildren(node);
+}
+
+/**
+ * 賽程清單載入後記下自己的帳號，並把頁首的頭像鈕換成真的頭像。
+ *
+ * @param {{id: string, role: string, avatar: string}} me listEvents 回的 me，例：{id: 'victor', role: 'admin', avatar: ''}
+ * @return {void}
+ */
+function setHeadAvatar(me) {
+  opMe = me;
+  setHeadLeft(avatarSlot(me));
+}
+
+/**
+ * 依網址與登入狀態重畫操作者頁：頁首四個位置（左格、頁名、右格、副標）與內容一起換。
+ *
+ * @param {boolean} moveFocus true 時捲回頂端並把焦點移到頁首的頁名（換畫面時用；第一次載入不移），例：true
  * @return {void}
  */
 function renderOp(moveFocus) {
   opRenderSeq += 1;
+  // 選單的按鈕等一下會被換掉，先收起來，免得 headPopOpen 指著已經不在畫面上的按鈕
+  closeHeadPop();
   const token = storageGet('token');
   const loggedIn = token !== null && token !== '';
   if (!loggedIn) {
     opMustChange = false;
+    opMe = null;
   }
   const route = opRoute(location.search, loggedIn);
-  // 先清掉上一個畫面放在標題列的按鈕，要放的畫面（賽程頁）在底下組畫面時再放回去
+  const forced = loggedIn && opMustChange;
+  const head = opHeadSpec(route, forced);
+  document.getElementById('op-head-title').textContent = head.title;
+  if (head.back !== null) {
+    setHeadLeft(headBackButton(head.back, head.backLabel));
+  } else if (!forced && route.screen === 'list') {
+    // 先用上次載入的帳號，清單載入完 setHeadAvatar 再換成最新的
+    setHeadLeft(avatarSlot(opMe));
+  } else {
+    setHeadLeft(null);
+  }
+  setHeadEvent(head.sub);
+  // 先清掉上一個畫面放在頁首右格的按鈕，要放的畫面（賽程頁）在底下組畫面時再放回去
   setHeadTools(null);
   // 最後更新時間只有投影對戰表會寫，換畫面先清空
   headStamp('op-head-stamp', '', '');
   // 深色只屬於投影對戰表：先回到全站的米白，要畫的是投影對戰表時 boardScreen 再照記住的選擇加回去
   document.documentElement.classList.remove(THEME_DARK_CLASS);
-  // 這個畫面屬於哪個賽程（顯示在標題列站名底下）；不屬於任何賽程時是 null
-  let headEvent = null;
   // 投影對戰表要用整個螢幕寬度，其他畫面維持手機寬度
   let wide = false;
   let screen;
-  if (loggedIn && opMustChange) {
+  if (forced) {
     screen = passwordScreen(token, true);
   } else if (route.screen === 'login') {
     screen = loginScreen();
@@ -1086,22 +1295,20 @@ function renderOp(moveFocus) {
     screen = passwordScreen(token, false);
   } else if (route.screen === 'accounts') {
     screen = accountsScreen(token);
+  } else if (route.screen === 'avatar') {
+    screen = avatarScreen(token);
   } else if (route.screen === 'create') {
     screen = createEventScreen(token);
   } else if (route.screen === 'event') {
     screen = eventScreen(token, route.eventName);
-    headEvent = route.eventName;
   } else if (route.screen === 'tags') {
     screen = tagTableScreen(token, route.eventName);
-    headEvent = route.eventName;
   } else if (route.screen === 'board') {
     screen = boardScreen(token, route.eventName);
-    headEvent = route.eventName;
     wide = true;
   } else {
     screen = listScreen(token);
   }
-  setHeadEvent(headEvent);
   document.getElementById('view-op').closest('.page').classList.toggle('page-wide', wide);
   // 全螢幕是對戰表的功能，離開對戰表就一起離開
   const leaveFullscreen = !wide && Boolean(document.fullscreenElement);
@@ -1112,25 +1319,23 @@ function renderOp(moveFocus) {
   body.replaceChildren(screen);
   if (moveFocus) {
     window.scrollTo(0, 0);
-    body.querySelector('h2').focus();
+    // tabIndex -1 的頁名：讀螢幕軟體才知道換頁了（operator-header spec）
+    document.getElementById('op-head-title').focus();
   }
 }
 
 /**
- * 組一個畫面：（上方工具列）＋標題＋待顯示的提示＋內容。
+ * 組一個畫面：（上方工具列）＋待顯示的提示＋內容；頁名在頁首，不在這裡。
  *
- * @param {string} title 標題，例：'登入'；賽程名稱這類使用者輸入的文字也可以（走 textContent）
- * @param {Array<Node>} children 標題底下的內容
- * @param {Array<Node>=} top 標題上方的東西，例：[帳號名稱, 按鈕列]；沒有時省略（有返回鈕的畫面改用 backScreen）
+ * @param {Array<Node>} children 內容
+ * @param {Array<Node>=} top 內容上方的東西；沒有時省略
  * @return {HTMLElement} <div class="screen">
  */
-function screenFrame(title, children, top) {
+function screenFrame(children, top) {
   const parts = [];
   if (top !== undefined) {
     parts.push(el('div', { className: 'toolbar' }, top));
   }
-  // tabIndex -1：換畫面時 renderOp 把焦點移到標題，讀螢幕軟體才知道換頁了
-  parts.push(el('h2', { className: 'screen-title', text: title, tabIndex: -1 }));
   const notice = takeNotice();
   if (notice !== null) {
     parts.push(notice);
@@ -1139,44 +1344,15 @@ function screenFrame(title, children, top) {
 }
 
 /**
- * 「回賽程清單」返回鈕：電腦版顯示整句，手機版在底部列只顯示「‹」和「返回」。
+ * 有動作鈕的畫面：電腦版動作鈕在內容底下；手機版固定在螢幕最下面（底部列），整條寬度平分給各顆按鈕（design D7）。
  *
- * @return {HTMLButtonElement} 按了回到賽程清單的按鈕
- * ⚠ 兩段文字靠 CSS 依螢幕寬度只顯示一段，讀螢幕軟體讀到的也是顯示中的那段
- */
-function backToListButton() {
-  return backButton({}, '回賽程清單');
-}
-
-/**
- * 返回鈕：電腦版顯示整句，手機版在底部列只顯示「‹」和「返回」。
- *
- * @param {Object<string, string>} params 按了要去的畫面的網址參數，例：{e: '2026 春季賽'}；{} 是賽程清單
- * @param {string} fullLabel 電腦版顯示的整句，例：'回賽程頁'
- * @return {HTMLButtonElement} 按鈕
- */
-function backButton(params, fullLabel) {
-  const back = el('button', { className: 'btn btn-link', type: 'button' }, [
-    icon('chevron-left'),
-    el('span', { className: 'label-full', text: fullLabel }),
-    el('span', { className: 'label-short', text: '返回' }),
-  ]);
-  back.addEventListener('click', () => opGo(params));
-  return back;
-}
-
-/**
- * 有返回鈕的畫面：電腦版返回鈕在標題上方、動作鈕在內容底下；手機版兩者一起固定在螢幕最下面（底部列）。
- *
- * @param {string} title 標題，例：'帳號管理'；賽程名稱這類使用者輸入的文字也可以
- * @param {Array<Node>} children 標題底下的內容
- * @param {Array<HTMLButtonElement>} actions 底部列右半邊的按鈕，例：[重新整理鈕]；沒有時給 []
+ * @param {Array<Node>} children 內容
+ * @param {Array<HTMLElement>} actions 底部列的按鈕，例：[跳轉按鈕組, 重新整理鈕]；沒有時給 []，就沒有底部列
  * @param {HTMLElement=} actionError 動作鈕的錯誤訊息，例：<p class="form-error">；沒有時省略
- * @param {HTMLButtonElement=} back 返回鈕，例：backButton({e: '2026 春季賽'}, '回賽程頁')；省略時是回賽程清單
- * @return {HTMLElement} <div class="screen has-app-bar">
- * ⚠ 底部列的版面全在 app.css 的媒體查詢裡，這裡只負責排順序和加 class
+ * @return {HTMLElement} <div class="screen">，有動作鈕時多加 has-app-bar
+ * ⚠ 返回鈕在頁首左格（renderOp 放），不在底部列；底部列的版面全在 app.css 的媒體查詢裡
  */
-function backScreen(title, children, actions, actionError, back) {
+function backScreen(children, actions, actionError) {
   const parts = children.slice();
   if (actions.length > 0) {
     parts.push(el('div', { className: 'toolbar app-bar-actions' }, actions));
@@ -1185,14 +1361,10 @@ function backScreen(title, children, actions, actionError, back) {
     actionError.classList.add('app-bar-error');
     parts.push(actionError);
   }
-  const frame = screenFrame(title, parts);
-  // 返回鈕放在標題前面，跟 screenFrame 第三個參數放的位置一樣
-  let backNode = back;
-  if (backNode === undefined) {
-    backNode = backToListButton();
+  const frame = screenFrame(parts);
+  if (actions.length > 0) {
+    frame.classList.add('has-app-bar');
   }
-  frame.prepend(el('div', { className: 'toolbar app-bar-back' }, [backNode]));
-  frame.classList.add('has-app-bar');
   return frame;
 }
 
@@ -1306,6 +1478,8 @@ function startSession(session, errorBox) {
     return false;
   }
   opMustChange = session.mustChange;
+  // 換了帳號登入：上一個帳號的頭像不能先拿來顯示
+  opMe = null;
   return true;
 }
 
@@ -1313,11 +1487,12 @@ function startSession(session, errorBox) {
  * 登出：刪掉 token，回到登入畫面。
  *
  * @return {void}
- * ⚠ token 是無狀態的，伺服器那邊不用通知；要讓別台裝置的登入失效得靠 admin 停用或重設密碼
+ * ⚠ token 是無狀態的，伺服器那邊不用通知；要讓別台裝置的登入失效得改密碼，或靠 admin 停用、重設密碼
  */
 function logout() {
   storageRemove('token');
   opMustChange = false;
+  opMe = null;
   opNotice = { text: '已登出', isError: false };
   opGo({}, true);
 }
@@ -1362,7 +1537,7 @@ function loginScreen() {
   const toRegister = button('註冊新帳號', { icon: 'user-plus', wide: true });
   toRegister.addEventListener('click', () => opGo({ s: 'register' }));
   const other = el('div', { className: 'form-aside' }, [el('p', { className: 'hint', text: '還沒有帳號？' }), toRegister]);
-  return screenFrame('登入', [noteCard([form]), other]);
+  return screenFrame([noteCard([form]), other]);
 }
 
 /**
@@ -1419,7 +1594,7 @@ function registerScreen() {
   const toLogin = button('回登入畫面', { icon: 'chevron-left', wide: true });
   toLogin.addEventListener('click', () => opGo({}, true));
   const note = el('p', { className: 'hint screen-lead', text: '第一個註冊的帳號會成為 admin；之後註冊的帳號要等 admin 啟用才能登入。' });
-  return screenFrame('註冊新帳號', [note, noteCard([form]), el('div', { className: 'form-aside' }, [toLogin])]);
+  return screenFrame([note, noteCard([form]), el('div', { className: 'form-aside' }, [toLogin])]);
 }
 
 /**
@@ -1465,7 +1640,10 @@ function passwordScreen(token, forced) {
     if (!result.ok) {
       return;
     }
-    opMustChange = false;
+    // 改密碼後舊 token 失效（N2）：先存伺服器發的新 token，再換畫面
+    if (!startSession(result.data, error)) {
+      return;
+    }
     opNotice = { text: '密碼已更新', isError: false };
     if (forced) {
       // 留在原本的網址：登入前要去哪個畫面，改完就到哪個畫面
@@ -1489,47 +1667,30 @@ function passwordScreen(token, forced) {
     leave.addEventListener('click', () => opGo({}, true));
   }
   parts.push(el('div', { className: 'form-aside' }, [leave]));
-  let title = '改密碼';
-  if (forced) {
-    title = '請先改密碼';
-  }
-  return screenFrame(title, parts);
+  return screenFrame(parts);
 }
 
 // ----- 賽程清單與賽程頁 -----
 
 /**
- * 賽程清單畫面：上方是帳號列（admin 多一個「帳號管理」），底下是全部賽程。
+ * 賽程清單畫面（首頁）：「建立賽程」與全部賽程；帳號相關的動作在頁首左上的頭像選單（operator-header spec）。
  *
  * @param {string} token 登入時拿到的 token
  * @return {HTMLElement} 畫面
  */
 function listScreen(token) {
-  // 帳號名稱的文字；載入完才知道是誰，圖示另外放在旁邊，換文字時不會被洗掉
-  const whoText = el('span');
-  const who = el('span', { className: 'account-name' }, [icon('circle-user'), whoText]);
-  const toPassword = button('改密碼', { icon: 'key-round' });
-  toPassword.addEventListener('click', () => opGo({ s: 'password' }));
-  const toAccounts = button('帳號管理', { icon: 'users', hidden: true });
-  toAccounts.addEventListener('click', () => opGo({ s: 'accounts' }));
-  const logoutButton = button('登出', { icon: 'log-out' });
-  logoutButton.addEventListener('click', logout);
-
   const toCreate = button('建立賽程', { look: 'primary', icon: 'calendar-plus' });
   toCreate.addEventListener('click', () => opGo({ s: 'create' }));
 
   const box = el('div', { className: 'event-list-box' });
-  // 三顆按鈕放同一排、寬度一樣（btn-row 是等寬網格）
-  const buttons = el('div', { className: 'btn-row' }, [toPassword, toAccounts, logoutButton]);
-  const frame = screenFrame('賽程', [el('div', { className: 'list-actions' }, [toCreate]), box], [who, buttons]);
+  const frame = screenFrame([el('div', { className: 'list-actions' }, [toCreate]), box]);
   loadBlock(box, {
     action: 'listEvents',
     args: [token],
     what: '賽程清單',
     skeleton: skeletonList(3, 'event-item'),
     render: (data) => {
-      whoText.textContent = data.me.id + '（' + data.me.role + '）';
-      toAccounts.hidden = data.me.role !== ROLE_ADMIN;
+      setHeadAvatar(data.me);
       box.replaceChildren(eventList(data.events));
     },
   });
@@ -1613,7 +1774,7 @@ function leaveIfGone(result, name) {
 
 /**
  * 賽程頁：上方是階段步驟，底下依階段（報到／對戰中／已結束）換內容，再來是參賽者與裁判的 QR code，最下面是賽程設定與刪除賽程；
- * 手機版底部列在「返回」與「重新整理」中間放依階段換的跳轉按鈕（design D16），其他功能在右上角的「目錄」（design D17）。
+ * 手機版底部列在「重新整理」左邊放依階段換的跳轉按鈕（design D16），其他功能在右上角的「目錄」（design D17）；返回鈕在頁首左格。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
@@ -1631,9 +1792,7 @@ function eventScreen(token, name) {
   const refreshError = el('p', { className: 'form-error', 'aria-live': 'polite' });
   // 底部列的跳轉按鈕（design D16），放在「重新整理」前面；拿到資料後依階段換，電腦版由 CSS 藏起來
   const jumpSet = el('span', { className: 'jump-set' });
-  const frame = backScreen(name, [steps, body, qrBox, settingsBox, deleteBox], [jumpSet, refresh], refreshError);
-  // 賽程名稱已經顯示在標題列站名底下，畫面上的標題只留給讀螢幕軟體與換畫面時的焦點
-  frame.querySelector('.screen-title').classList.add('visually-hidden');
+  const frame = backScreen([steps, body, qrBox, settingsBox, deleteBox], [jumpSet, refresh], refreshError);
   setHeadTools(nav.node);
   // 做「登記結果」區塊的函式；選過的台記在它裡面。show 寫在後面，用箭頭函式等到真的登記成功才取用
   const buildRegister = eventRegister(token, name, (data, flash) => show(data, flash));
@@ -1661,8 +1820,6 @@ function eventScreen(token, name) {
     const targets = jumpTargets(data);
     jumpSet.replaceChildren(...jumpButtons(targets));
     frame.classList.add('has-jumps');
-    frame.classList.toggle('has-jumps-3', targets.length === 3);
-    frame.classList.toggle('has-jumps-4', targets.length === 4);
     nav.setItems(menuTargets(name, data));
     const qrFold = fold(name, 'qr', qrSection(token, name, data.snap, show, done.refQr), '參賽者・裁判', false);
     // 剛換完裁判 QR 的提示寫在這一塊裡，使用者之前收起過也要打開才看得到
@@ -1682,9 +1839,14 @@ function eventScreen(token, name) {
   };
   // 賽程被別人刪掉了：回清單並說明
   const gone = (result) => leaveIfGone(result, name);
+  // 建這個畫面時的 opRenderSeq：重新整理的回應晚到、畫面已經換掉時用來丟掉回應（N4，照抄對戰表）
+  const seq = opRenderSeq;
 
   refresh.addEventListener('click', async () => {
     const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
+    if (seq !== opRenderSeq) {
+      return;
+    }
     if (result.ok) {
       show(result.data);
     } else {
@@ -2269,7 +2431,13 @@ function eventRegister(token, name, onChanged) {
   };
   ui.onSubmit = async (submitButton, errorBox, args, noticeText) => {
     const code = snap.ev[SNAP_EV.refCode];
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const saved = await callWithButton(submitButton, errorBox, 'setResult', [name, code].concat(args));
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!saved.ok) {
       return;
     }
@@ -2283,6 +2451,9 @@ function eventRegister(token, name, onChanged) {
     }
     // setResult 回的是公開快照（沒有電話與通行碼），改用 token 重讀完整的
     const fresh = await opCall(submitButton, errorBox, 'getEvent', [token, name]);
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (fresh.ok) {
       onChanged(fresh.data, { register: noticeText });
       focusById('ref-notice');
@@ -2884,15 +3055,20 @@ function tagTableScreen(token, name) {
   const box = el('div', { className: 'tag-table-box' });
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const frame = backScreen('號碼對照表', [box], [refresh], refreshError, backButton({ e: name }, '回賽程頁'));
+  const frame = backScreen([box], [refresh], refreshError);
   const show = (data) => {
     box.replaceChildren(tagTableBody(data.snap));
     refresh.disabled = false;
   };
   // 賽程被別人刪掉了：回清單並說明
   const gone = (result) => leaveIfGone(result, name);
+  // 建這個畫面時的 opRenderSeq：重新整理的回應晚到、畫面已經換掉時用來丟掉回應（N4，照抄對戰表）
+  const seq = opRenderSeq;
   refresh.addEventListener('click', async () => {
     const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
+    if (seq !== opRenderSeq) {
+      return;
+    }
     if (result.ok) {
       show(result.data);
     } else {
@@ -3320,7 +3496,13 @@ function round1Section(token, name, snap, onChanged, doneText) {
       rejectField(countInput, error, message);
       return;
     }
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const result = await opCall(submit, error, 'makeRound1', [token, name, tables, picked]);
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!result.ok) {
       leaveIfGone(result, name);
       return;
@@ -3515,7 +3697,13 @@ function nextRoundSection(token, name, snap, onChanged) {
     if (third !== null) {
       withThird = third.checked();
     }
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const result = await opCall(submit, error, 'makeNextRound', [token, name, info.round, tables, withThird]);
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!result.ok) {
       leaveIfGone(result, name);
       return;
@@ -3623,7 +3811,13 @@ function undoSection(token, name, snap, onChanged) {
   const error = el('p', { className: 'form-error', 'aria-live': 'polite' });
   // 送出；成功就用新資料重畫整個賽程頁，焦點移到撤銷後的最新區塊（第 1 輪是「產生第 1 輪」，之後是上一輪的對戰表）
   const send = async (trigger) => {
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const result = await opCall(trigger, error, 'undoRound', [token, name, round]);
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!result.ok) {
       leaveIfGone(result, name);
       return;
@@ -3844,7 +4038,13 @@ function qrSection(token, name, snap, onChanged, doneText) {
   });
   // 送出換碼；成功就用新資料重畫整個賽程頁，焦點移到換好的提示
   const send = async (trigger) => {
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const result = await opCall(trigger, error, 'resetRefCode', [token, name]);
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!result.ok) {
       leaveIfGone(result, name);
       return;
@@ -4357,7 +4557,7 @@ function boardScreen(token, name) {
     document.documentElement.classList.toggle(THEME_DARK_CLASS, picked === BOARD_THEME_DARK);
   });
   const tools = el('div', { className: 'board-tools' }, [switcher, themeSwitch, fullscreenButton(seq, refreshError)]);
-  const frame = backScreen('對戰表', [tools, box], [refresh], refreshError, backButton({ e: name }, '回賽程頁'));
+  const frame = backScreen([tools, box], [refresh], refreshError);
 
   // 下一次自動更新的計時器；按重新整理或讀到資料時重新計時
   let timer = null;
@@ -4802,7 +5002,7 @@ function createEventScreen(token) {
     // 取代建立畫面這筆紀錄，按上一頁直接回清單，不會回到填好的表單
     opGo({ e: result.data.name }, true);
   });
-  return backScreen('建立賽程', [noteCard([form])], []);
+  return backScreen([noteCard([form])], []);
 }
 
 /**
@@ -4888,7 +5088,7 @@ function deleteCounts(snap) {
  */
 function deleteEventSection(token, name, snap, onChanged, open) {
   const error = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const warning = '刪除後名單、報到、號碼牌、對戰與結果全部消失，參賽者與裁判的網址會顯示「賽程不存在」。刪了不能復原。';
+  const warning = '刪除後名單、報到、號碼牌、對戰與結果全部消失，參賽者與裁判的網址會顯示找不到賽程。刪了不能復原。';
   const parts = [
     el('h3', { id: 'delete-title', className: 'section-title', text: '刪除賽程' }),
     el('p', { className: 'form-text hint', text: warning }),
@@ -4897,7 +5097,13 @@ function deleteEventSection(token, name, snap, onChanged, open) {
   if (!open) {
     const start = el('button', { id: 'delete-start', className: 'btn btn-outline-danger', type: 'button' }, [icon('trash-2'), '刪除賽程…']);
     start.addEventListener('click', async () => {
+      // 送出時的 opRenderSeq
+      const screenSeq = opRenderSeq;
       const result = await opCall(start, error, 'getEvent', [token, name]);
+      // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+      if (screenSeq !== opRenderSeq) {
+        return;
+      }
       if (!result.ok) {
         leaveIfGone(result, name);
         return;
@@ -4932,7 +5138,13 @@ function deleteEventSection(token, name, snap, onChanged, open) {
       rejectField(input, error, MSG_DELETE_NAME_MISMATCH);
       return;
     }
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
     const result = await opCall(yes, error, 'deleteEvent', [token, name, input.value]);
+    // 等回應時換了畫面：丟掉這個回應，不把使用者拉回清單、也不重畫已經離開的畫面（N4）
+    if (screenSeq !== opRenderSeq) {
+      return;
+    }
     if (!result.ok) {
       leaveIfGone(result, name);
       return;
@@ -4953,14 +5165,14 @@ function deleteEventSection(token, name, snap, onChanged, open) {
 // ----- 帳號管理（只有 admin） -----
 
 /**
- * 帳號管理畫面：每個帳號一列，可以啟用／停用、改角色、重設密碼、刪除。
+ * 帳號管理畫面：每個帳號一列（附頭像），可以啟用／停用、改角色、重設密碼、移除大頭貼、刪除。
  *
  * @param {string} token admin 的 token
  * @return {HTMLElement} 畫面；操作者打開時伺服器會拒絕，錯誤顯示在清單那一塊
  */
 function accountsScreen(token) {
   const box = el('div', { className: 'account-list-box' });
-  const frame = backScreen('帳號管理', [box], []);
+  const frame = backScreen([box], []);
   // 重讀帳號清單；第一次放灰條，之後保留舊內容直到新資料回來
   const reload = (skeleton) => loadBlock(box, {
     action: 'listAccounts',
@@ -4977,8 +5189,8 @@ function accountsScreen(token) {
  * 帳號清單本體。
  *
  * @param {string} token admin 的 token
- * @param {Array<{id: string, role: string, status: string, mustChange: boolean}>} accounts listAccounts 的結果，
- *   例：[{id: 'victor', role: 'admin', status: '已啟用', mustChange: false, createdAt: 1765843200000}]
+ * @param {Array<{id: string, role: string, status: string, mustChange: boolean, avatar: string}>} accounts listAccounts 的結果，
+ *   例：[{id: 'victor', role: 'admin', status: '已啟用', mustChange: false, createdAt: 1765843200000, avatar: ''}]
  * @param {function(): void} reload 改完之後重讀清單
  * @return {HTMLElement} <ul class="item-list">
  */
@@ -4988,10 +5200,11 @@ function accountList(token, accounts, reload) {
 }
 
 /**
- * 帳號清單的一列：帳號、角色、狀態，加上操作按鈕。
+ * 帳號清單的一列：頭像、帳號、角色、狀態，加上操作按鈕；有大頭貼的多一顆「移除大頭貼」。
  *
  * @param {string} token admin 的 token
- * @param {{id: string, role: string, status: string, mustChange: boolean}} account 例：{id: 'amy', role: '操作者', status: '待啟用', mustChange: false}
+ * @param {{id: string, role: string, status: string, mustChange: boolean, avatar: string}} account
+ *   例：{id: 'amy', role: '操作者', status: '待啟用', mustChange: false, avatar: ''}
  * @param {function(): void} reload 改完之後重讀清單
  * @return {HTMLElement} <div class="account-item">
  */
@@ -5001,7 +5214,7 @@ function accountItem(token, account, reload) {
     roleTone = 'sky';
   }
   const head = el('div', { className: 'item-head' }, [
-    el('span', { className: 'avatar' }, [icon('user')]),
+    avatarNode(account.id, account.avatar, 'avatar-row'),
     el('span', { className: 'item-title', text: account.id }),
     badge(account.role, roleTone),
   ]);
@@ -5057,6 +5270,10 @@ function accountItem(token, account, reload) {
   });
   actions.append(reset);
 
+  if (account.avatar !== '') {
+    actions.append(actionButton('移除大頭貼', 'removeAvatar', [], { icon: 'x' }));
+  }
+
   const remove = button('刪除', { look: 'outline-danger', icon: 'trash-2' });
   remove.addEventListener('click', () => actions.replaceWith(deleteConfirm(token, account.id, actions, error, reload)));
   actions.append(remove);
@@ -5095,6 +5312,378 @@ function deleteConfirm(token, id, actions, error, reload) {
   return box;
 }
 
+
+// ----- 更換大頭貼（account-avatar spec、design D3、D4、D8） -----
+
+/** 原檔大小上限（bytes）：20MB，超過就不解碼（design D3）。 */
+const AVATAR_FILE_MAX_BYTES = 20 * 1024 * 1024;
+
+/** 存下來的大頭貼邊長（像素）。 */
+const AVATAR_SIZE = 256;
+
+/** 輸出 JPEG 依序試的品質，直到 data URL 不超過 AVATAR_MAX_CHARS（design D3）。 */
+const AVATAR_QUALITIES = [0.85, 0.75, 0.65, 0.5];
+
+/** 逐次縮一半的門檻（像素）：中間 canvas 縮到比這個小，才做最後一次縮成 256×256。 */
+const AVATAR_HALVE_FROM = 512;
+
+/** 第一張中間 canvas 的邊長上限（像素）：iPhone 的 canvas 面積上限約 1,670 萬像素，原圖裁切範圍再大也先畫成這麼大。 */
+const AVATAR_WORK_MAX = 2048;
+
+/** 裁切區（正方形 canvas）的邊長，CSS 像素。 */
+const CROP_SIDE = 288;
+
+/** 最多放大到「剛好蓋滿」的幾倍。 */
+const CROP_ZOOM_MAX = 4;
+
+/** 縮放滑桿的刻度數：0 是剛好蓋滿，CROP_SLIDER_STEPS 是最大。 */
+const CROP_SLIDER_STEPS = 1000;
+
+/**
+ * 裁切的縮放範圍：下限是圖片短邊剛好蓋滿參考框，上限是下限的 CROP_ZOOM_MAX 倍。
+ *
+ * @param {number} width 圖片寬（原圖像素），例：4000
+ * @param {number} height 圖片高（原圖像素），例：3000
+ * @param {number} side 參考框邊長（CSS 像素），例：288
+ * @return {{min: number, max: number}} 每個原圖像素在畫面上佔幾個 CSS 像素，例：{min: 0.096, max: 0.384}
+ */
+function cropZoomRange(width, height, side) {
+  const min = side / Math.min(width, height);
+  return { min: min, max: min * CROP_ZOOM_MAX };
+}
+
+/**
+ * 把縮放值與位置限制在「圖片一定蓋滿參考框」的範圍內（design D4）；拖曳、雙指、滾輪、滑桿都經過這裡。
+ *
+ * @param {number} width 圖片寬（原圖像素），例：4000
+ * @param {number} height 圖片高（原圖像素），例：3000
+ * @param {number} side 參考框邊長（CSS 像素），例：288
+ * @param {number} scale 想要的縮放值（每個原圖像素佔幾個 CSS 像素），例：0.05
+ * @param {number} x 圖片左上角相對參考框左上角的水平位置（CSS 像素），例：1000
+ * @param {number} y 圖片左上角的垂直位置，例：-20
+ * @return {{scale: number, x: number, y: number}} 限制後的值，例：4000×3000、框 288、x 1000 → {scale: 0.096, x: 0, y: 0}
+ * ⚠ 位置只能是 0 或負的（往右拖到底時圖片左緣貼著框的左緣），也不能讓右緣、下緣退進框裡
+ */
+function clampCrop(width, height, side, scale, x, y) {
+  const range = cropZoomRange(width, height, side);
+  const limited = Math.min(range.max, Math.max(range.min, scale));
+  const shownWidth = width * limited;
+  const shownHeight = height * limited;
+  const clampedX = Math.min(0, Math.max(side - shownWidth, x));
+  const clampedY = Math.min(0, Math.max(side - shownHeight, y));
+  return { scale: limited, x: clampedX, y: clampedY };
+}
+
+/**
+ * 讀圖片檔：FileReader 讀成 data URL 再交給 <img> 解碼（CSP 擋 blob:，不用 createObjectURL，design D3）。
+ *
+ * @param {File} file 使用者選的檔案，例：IMG_0001.HEIC
+ * @return {Promise<HTMLImageElement|null>} 解碼好的圖片；不是圖片或瀏覽器讀不出來時回 null
+ */
+function decodeImageFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.addEventListener('error', () => resolve(null));
+    reader.addEventListener('load', () => {
+      const image = new Image();
+      image.addEventListener('load', () => {
+        const hasSize = image.naturalWidth > 0 && image.naturalHeight > 0;
+        resolve(hasSize ? image : null);
+      });
+      image.addEventListener('error', () => resolve(null));
+      image.src = String(reader.result);
+    });
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * 建一張正方形 canvas。
+ *
+ * @param {number} size 邊長（像素），例：256
+ * @return {HTMLCanvasElement} canvas
+ */
+function squareCanvas(size) {
+  return el('canvas', { width: size, height: size });
+}
+
+/**
+ * 把 canvas 縮成一半大小（高品質縮放）。
+ *
+ * @param {HTMLCanvasElement} source 要縮的 canvas，例：1024×1024
+ * @return {HTMLCanvasElement} 新的 canvas，例：512×512
+ */
+function halveCanvas(source) {
+  const half = squareCanvas(Math.round(source.width / 2));
+  const ctx = half.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, half.width, half.height);
+  return half;
+}
+
+/**
+ * 把裁切範圍輸出成 256×256 JPEG data URL：先畫到中間 canvas，每次縮一半到小於 512，最後縮成 256（design D3）。
+ *
+ * @param {HTMLImageElement} image 解碼好的原圖
+ * @param {{scale: number, x: number, y: number}} crop clampCrop 的結果，例：{scale: 0.096, x: -48, y: 0}
+ * @param {number} side 參考框邊長（CSS 像素），例：288
+ * @return {string|null} 'data:image/jpeg;base64,…'，不超過 AVATAR_MAX_CHARS；品質降到 0.5 還太長時回 null
+ * ⚠ 先填白底：PNG 的透明部分轉成 JPEG 會變黑
+ */
+function avatarDataUrl(image, crop, side) {
+  // 原圖上的裁切範圍（原圖像素）
+  const srcX = -crop.x / crop.scale;
+  const srcY = -crop.y / crop.scale;
+  const srcSide = side / crop.scale;
+  // 第一張中間 canvas：比 256 小的圖照樣放大到 256；很大的圖先畫成 AVATAR_WORK_MAX
+  const firstSize = Math.max(AVATAR_SIZE, Math.min(AVATAR_WORK_MAX, Math.round(srcSide)));
+  let work = squareCanvas(firstSize);
+  const workCtx = work.getContext('2d');
+  workCtx.fillStyle = '#ffffff';
+  workCtx.fillRect(0, 0, firstSize, firstSize);
+  workCtx.imageSmoothingQuality = 'high';
+  workCtx.drawImage(image, srcX, srcY, srcSide, srcSide, 0, 0, firstSize, firstSize);
+  while (work.width >= AVATAR_HALVE_FROM) {
+    work = halveCanvas(work);
+  }
+  const out = squareCanvas(AVATAR_SIZE);
+  const outCtx = out.getContext('2d');
+  outCtx.imageSmoothingQuality = 'high';
+  outCtx.drawImage(work, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+  for (const quality of AVATAR_QUALITIES) {
+    const url = out.toDataURL('image/jpeg', quality);
+    if (url.length <= AVATAR_MAX_CHARS) {
+      return url;
+    }
+  }
+  return null;
+}
+
+/**
+ * 更換大頭貼畫面（design D8）：先顯示目前的頭像與「選擇圖片」「移除大頭貼」，選好圖片後同一個畫面換成裁切區。
+ *
+ * @param {string} token 登入時拿到的 token
+ * @return {HTMLElement} 畫面
+ * ⚠ 自己的帳號用賽程清單載入過的 opMe；直接打開網址（還沒載入過）時才另外讀一次
+ */
+function avatarScreen(token) {
+  const box = el('div', { className: 'avatar-box' });
+  const frame = backScreen([box], []);
+  if (opMe !== null) {
+    box.replaceChildren(avatarPickStage(token, box, opMe));
+    return frame;
+  }
+  loadBlock(box, {
+    action: 'listEvents',
+    args: [token],
+    what: '大頭貼',
+    skeleton: el('div', { className: 'avatar-current' }, [el('span', { className: 'avatar avatar-big avatar-pending', 'aria-hidden': 'true' })]),
+    render: (data) => {
+      opMe = data.me;
+      box.replaceChildren(avatarPickStage(token, box, data.me));
+    },
+  });
+  return frame;
+}
+
+/**
+ * 更換大頭貼的第一段：大尺寸的目前頭像、「選擇圖片」、有大頭貼時的「移除大頭貼」。
+ *
+ * @param {string} token 登入時拿到的 token
+ * @param {HTMLElement} box 畫面內容的容器，換到裁切區時整個換掉
+ * @param {{id: string, role: string, avatar: string}} me 自己的帳號，例：{id: 'victor', role: 'admin', avatar: ''}
+ * @return {HTMLElement} 這一段的內容
+ * ⚠ 超過 20MB 或讀不出來的檔案在這一段就擋下、不開裁切區（account-avatar spec 的 File limits）
+ */
+function avatarPickStage(token, box, me) {
+  const error = el('p', { id: 'avatar-error', className: 'form-error', 'aria-live': 'polite' });
+  const input = el('input', { id: 'avatar-file', type: 'file', accept: 'image/*', hidden: true });
+  const pick = button('選擇圖片', { look: 'primary', icon: 'image', wide: true });
+  pick.addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    // 清掉選過的檔案：同一個檔案再選一次也要觸發 change
+    input.value = '';
+    if (file === undefined) {
+      return;
+    }
+    error.textContent = '';
+    if (file.size > AVATAR_FILE_MAX_BYTES) {
+      error.textContent = '檔案超過 20MB，請選 20MB 以內的圖片';
+      return;
+    }
+    const seq = opRenderSeq;
+    pick.disabled = true;
+    const image = await decodeImageFile(file);
+    if (seq !== opRenderSeq) {
+      return;
+    }
+    pick.disabled = false;
+    if (image === null) {
+      error.textContent = '讀不出這個檔案，請改選 JPEG 或 PNG';
+      return;
+    }
+    box.replaceChildren(avatarCropStage(token, box, me, image));
+  });
+  const parts = [
+    el('div', { className: 'avatar-current' }, [avatarNode(me.id, me.avatar, 'avatar-big')]),
+    pick,
+    input,
+  ];
+  if (me.avatar !== '') {
+    const remove = button('移除大頭貼', { icon: 'x', wide: true });
+    remove.addEventListener('click', async () => {
+      const result = await opCall(remove, error, 'removeAvatar', [token, me.id]);
+      if (!result.ok) {
+        return;
+      }
+      opNotice = { text: '大頭貼已移除', isError: false };
+      opGo({}, true);
+    });
+    parts.push(remove);
+  }
+  parts.push(el('p', { className: 'hint', text: '圖片上限 20MB；存檔時裁成 256×256，只有你的頁首和 admin 的帳號管理看得到。' }));
+  parts.push(error);
+  return noteCard(parts);
+}
+
+/**
+ * 更換大頭貼的第二段：裁切區（拖曳移動，雙指、滾輪、滑桿縮放）＋「取消」「儲存」（design D4）。
+ *
+ * @param {string} token 登入時拿到的 token
+ * @param {HTMLElement} box 畫面內容的容器，按「取消」時換回第一段
+ * @param {{id: string, role: string, avatar: string}} me 自己的帳號
+ * @param {HTMLImageElement} image 解碼好的原圖
+ * @return {HTMLElement} 這一段的內容
+ * ⚠ 三種縮放都改同一個 crop，而且一律經過 clampCrop；按「儲存」才上傳，「取消」什麼都不改
+ */
+function avatarCropStage(token, box, me, image) {
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const range = cropZoomRange(width, height, CROP_SIDE);
+  // 一開始：剛好蓋滿、置中
+  let crop = clampCrop(width, height, CROP_SIDE, range.min, (CROP_SIDE - width * range.min) / 2, (CROP_SIDE - height * range.min) / 2);
+  const ratio = window.devicePixelRatio || 1;
+  const canvas = el('canvas', {
+    id: 'avatar-crop-canvas', className: 'crop-canvas', width: Math.round(CROP_SIDE * ratio), height: Math.round(CROP_SIDE * ratio),
+    'aria-label': '裁切範圍：拖曳移動，雙指或滾輪縮放', role: 'img',
+  });
+  const ctx = canvas.getContext('2d');
+  const slider = el('input', {
+    id: 'avatar-zoom', className: 'form-range', type: 'range', min: 0, max: CROP_SLIDER_STEPS, step: 1, value: 0,
+  });
+
+  // 畫出目前的裁切結果，滑桿跟著同步
+  const draw = () => {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, CROP_SIDE, CROP_SIDE);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, crop.x, crop.y, width * crop.scale, height * crop.scale);
+    const position = (crop.scale - range.min) / (range.max - range.min);
+    slider.value = String(Math.round(position * CROP_SLIDER_STEPS));
+  };
+  // 改位置或縮放：一律經過 clampCrop
+  const apply = (scale, x, y) => {
+    crop = clampCrop(width, height, CROP_SIDE, scale, x, y);
+    draw();
+  };
+  // 以裁切區上的 (cx, cy) 為中心縮放：那一點底下的圖片位置不動
+  const zoomAt = (scale, cx, cy) => {
+    const limited = Math.min(range.max, Math.max(range.min, scale));
+    const imageX = (cx - crop.x) / crop.scale;
+    const imageY = (cy - crop.y) / crop.scale;
+    apply(limited, cx - imageX * limited, cy - imageY * limited);
+  };
+  // 螢幕座標換成裁切區的 CSS 像素（canvas 被縮小顯示時要換算）
+  const toLocal = (clientX, clientY) => {
+    const rect = canvas.getBoundingClientRect();
+    const k = CROP_SIDE / rect.width;
+    return { x: (clientX - rect.left) * k, y: (clientY - rect.top) * k, k: k };
+  };
+
+  // 按在裁切區上的手指或滑鼠：pointerId → 最後的螢幕座標
+  const pointers = new Map();
+  // 雙指縮放開始時的兩指距離與縮放值；不是雙指時是 null
+  let pinch = null;
+  const startPinch = () => {
+    const [a, b] = Array.from(pointers.values());
+    pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), scale: crop.scale };
+  };
+  canvas.addEventListener('pointerdown', (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      startPinch();
+    }
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) {
+      return;
+    }
+    const prev = pointers.get(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) {
+      const k = toLocal(event.clientX, event.clientY).k;
+      apply(crop.scale, crop.x + (event.clientX - prev.x) * k, crop.y + (event.clientY - prev.y) * k);
+      return;
+    }
+    const isPinch = pointers.size === 2 && pinch !== null && pinch.dist > 0;
+    if (isPinch) {
+      const [a, b] = Array.from(pointers.values());
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = toLocal((a.x + b.x) / 2, (a.y + b.y) / 2);
+      zoomAt(pinch.scale * dist / pinch.dist, mid.x, mid.y);
+    }
+  });
+  // 放開一指：剩兩指以上時重新記雙指的起點，剩一指時接著拖曳
+  const release = (event) => {
+    pointers.delete(event.pointerId);
+    pinch = null;
+    if (pointers.size === 2) {
+      startPinch();
+    }
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  // passive: false 才擋得住滾輪捲動整頁
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const at = toLocal(event.clientX, event.clientY);
+    zoomAt(crop.scale * Math.exp(-event.deltaY * 0.002), at.x, at.y);
+  }, { passive: false });
+  slider.addEventListener('input', () => {
+    const position = Number(slider.value) / CROP_SLIDER_STEPS;
+    zoomAt(range.min + (range.max - range.min) * position, CROP_SIDE / 2, CROP_SIDE / 2);
+  });
+
+  const error = el('p', { id: 'avatar-error', className: 'form-error', 'aria-live': 'polite' });
+  const cancel = button('取消', { icon: 'x' });
+  cancel.addEventListener('click', () => box.replaceChildren(avatarPickStage(token, box, me)));
+  const save = button('儲存', { look: 'primary', icon: 'check' });
+  save.addEventListener('click', async () => {
+    error.textContent = '';
+    const dataUrl = avatarDataUrl(image, crop, CROP_SIDE);
+    if (dataUrl === null) {
+      error.textContent = '這張圖壓縮後還是太大，請換一張圖片';
+      return;
+    }
+    const result = await opCall(save, error, 'setAvatar', [token, dataUrl]);
+    if (!result.ok) {
+      return;
+    }
+    opNotice = { text: '大頭貼已更新', isError: false };
+    opGo({}, true);
+  });
+  draw();
+  return noteCard([
+    el('div', { className: 'crop-stage' }, [canvas, el('span', { className: 'crop-ring', 'aria-hidden': 'true' })]),
+    el('p', { className: 'hint crop-hint', text: '拖曳移動圖片，用雙指、滑鼠滾輪或下面的滑桿縮放；圓圈裡就是存下來的範圍。' }),
+    field('縮放', slider),
+    el('div', { className: 'btn-row' }, [cancel, save]),
+    error,
+  ]);
+}
 
 // ===== 9. 裁判頁 =====
 
@@ -5787,7 +6376,9 @@ function refResultForm(match, round, editing, ui) {
       return;
     }
     const notice = resultNotice(match, winner, scoreA.value, scoreB.value, editing);
-    ui.onSubmit(submit, error, [round, match.no, winner, scoreA.value, scoreB.value], notice);
+    // 最後兩個是畫面上這一場的 A、B 序號：撤銷重排後同一場換了人，伺服器會拒收（N1）
+    const args = [round, match.no, winner, scoreA.value, scoreB.value, match.a.seq, match.b.seq];
+    ui.onSubmit(submit, error, args, notice);
   });
   return form;
 }
@@ -6958,8 +7549,9 @@ let alertOpen = null;
  * @param {string} name 賽程名稱，例：'2026 春季賽'
  * @param {object} mine myStatus 的結果
  * @return {{kind: string, id: string, icon: string, title: string, go: string, note: string}|null}
- *   例：{kind: 'turn', id: '["2026 春季賽",7,2,11,"turn"]', icon: 'swords', title: '輪到你了', go: '請到 2 號台', note: '對手 #12 李大華'}；
- *   kind 是 ALERT_SOON 或 ALERT_TURN；id 含賽程、號碼、輪、場、種類，用來記「跳過了」；不用提醒時回 null
+ *   例：{kind: 'turn', id: '["2026 春季賽",7,2,11,"2 號台",9,"turn"]', icon: 'swords', title: '輪到你了', go: '請到 2 號台', note: '對手 #12 李大華'}；
+ *   kind 是 ALERT_SOON 或 ALERT_TURN；id 含賽程、號碼、輪、場、台號、對手序號、種類，用來記「跳過了」；不用提醒時回 null
+ * ⚠ id 要含台號與對手序號：撤銷重排後同一場換了台或換了對手，要再跳一次（N3）
  */
 function turnAlertOf(name, mine) {
   if (mine.kind !== MINE_NEXT) {
@@ -6974,7 +7566,7 @@ function turnAlertOf(name, mine) {
   if (isTurn) {
     kind = ALERT_TURN;
   }
-  const id = JSON.stringify([name, mine.tag, mine.round, mine.match.no, kind]);
+  const id = JSON.stringify([name, mine.tag, mine.round, mine.match.no, mine.table, mine.opponent.seq, kind]);
   const go = '請到 ' + mine.table;
   if (isTurn) {
     return { kind: kind, id: id, icon: 'swords', title: '輪到你了', go: go, note: '對手 ' + playerLabel(mine.opponent) };
