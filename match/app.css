@@ -635,6 +635,19 @@ body {
   margin-left: 0;
 }
 
+/* 賽程頁四個分頁（renderOp 加的 op-head-tabs）：賽程名稱靠左、「已報到 N 人」靠右，放不下時人數換到下一行靠右（design D13） */
+.op-head.op-head-tabs > .page-head-sub {
+  justify-content: space-between;
+}
+
+.op-head.op-head-tabs .page-head-event {
+  text-align: left;
+}
+
+.op-head.op-head-tabs .page-head-stamp {
+  margin-left: auto;
+}
+
 /* 頁首左格的圓鈕（返回、頭像）：跟右上角的換主色鈕一樣是白色圓、沒有框線與陰影（照參考圖） */
 .btn.head-round-btn {
   --bs-btn-border-width: 0;

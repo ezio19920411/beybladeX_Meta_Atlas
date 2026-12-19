@@ -994,16 +994,18 @@ let opLeftDeleted = null;
  * 空的報到佇列（design D6）。
  *
  * @param {string} name 賽程名稱，例：'2026 春季賽'；還沒畫報到區塊時給 ''
- * @return {{name: string, sending: Map<number, boolean>, waiting: Map<number, boolean>, view: (object|null)}} 例：{name: '2026 春季賽', sending: Map{}, waiting: Map{}, view: null}
+ * @return {{name: string, sending: Map<number, boolean>, waiting: Map<number, boolean>, tagErrors: Map<number, string>, view: (object|null)}}
+ *   例：{name: '2026 春季賽', sending: Map{}, waiting: Map{}, tagErrors: Map{}, view: null}
  */
 function emptyCheckin(name) {
-  return { name: name, sending: new Map(), waiting: new Map(), view: null };
+  return { name: name, sending: new Map(), waiting: new Map(), tagErrors: new Map(), view: null };
 }
 
 /**
  * 賽程頁還沒存好的報到（design D6），只記一個賽程。sending 是已經送出、還沒回來的那一批，waiting 是送出期間再點、等下一批送的，
- * 都是序號 → 目標狀態（true＝報到），例：{name: '2026 春季賽', sending: Map{12 → true}, waiting: Map{15 → true, 3 → false}, view: {…}}；
- * view 是畫面上的報到區塊登記的 {repaint, keep}（checkinSection 每次建好就換），還沒有時是 null
+ * 都是序號 → 目標狀態（true＝報到），例：{name: '2026 春季賽', sending: Map{12 → true}, waiting: Map{15 → true, 3 → false}, tagErrors: Map{…}, view: {…}}；
+ * tagErrors 是號碼沒存到的人底下要一直顯示的說明（序號 → 說明，design D13），例：Map{15 → '號碼 7 已經給了「王小明」（序號 3）'}；
+ * view 是畫面上的報到區塊登記的 {repaint, keep, tagFailed}（checkinSection 每次建好就換），還沒有時是 null
  * ⚠ 不跟著整頁重畫：checkinSection 重建時從這裡疊加畫面狀態；renderOp 換畫面時整份換成空的
  */
 let opCheckin = emptyCheckin('');
@@ -1485,6 +1487,9 @@ function renderOp(moveFocus) {
     setHeadLeft(null);
   }
   setHeadEvent(head.sub);
+  // 賽程頁四個分頁：第二排賽程名稱靠左、「已報到 N 人」靠右；獨立畫面維持置中（使用者 2026-12-19 要求，design D13）
+  const onEventTabs = !forced && route.screen === 'event';
+  document.getElementById('op-head').classList.toggle('op-head-tabs', onEventTabs);
   // 先清掉上一個畫面放在頁首右格的按鈕，要放的畫面（賽程頁）在底下組畫面時再放回去
   setHeadTools(null);
   // 最後更新時間只有投影對戰表會寫，換畫面先清空
@@ -3238,7 +3243,7 @@ function paintCheckinItem(item, savedRow, queue) {
  * @param {{query: string, seq: (number|null), note: string, drafts: (Map<number, string>|undefined)}=} kept 上一次重畫前留下來的搜尋字、
  *   要放說明的人的序號與說明、號碼欄打了還沒存的字，例：{query: '678', seq: 12, note: '號碼 #7 已存好', drafts: Map{15 → '9'}}；平常省略
  * @return {HTMLElement} <section class="checkin">
- * ⚠ 建好時把 {repaint, keep} 登記到 opCheckin.view：背景送出回來時用它原地更新、整頁重畫前用它留住輸入
+ * ⚠ 建好時把 {repaint, keep, tagFailed} 登記到 opCheckin.view：背景送出回來時用它原地更新、整頁重畫前用它留住輸入、號碼沒存到時用它寫到目前的畫面
  */
 function checkinSection(token, name, snap, onChanged, kept) {
   const locked = snap.rd.length > 0;
@@ -3269,6 +3274,12 @@ function checkinSection(token, name, snap, onChanged, kept) {
     const hasDraft = item.tagInput !== null && drafts.has(item.seq);
     if (hasDraft) {
       item.tagInput.value = drafts.get(item.seq);
+    }
+    // 號碼沒存到的說明：整頁重畫也留著，直到這個人再按一次「儲存」或取消報到（design D13）
+    const hasTagError = item.tagInput !== null && opCheckin.tagErrors.has(item.seq);
+    if (hasTagError) {
+      item.error.textContent = opCheckin.tagErrors.get(item.seq);
+      item.tagInput.setAttribute('aria-invalid', 'true');
     }
     paintCheckinItem(item, player, opCheckin);
     return item;
@@ -3352,7 +3363,34 @@ function checkinSection(token, name, snap, onChanged, kept) {
     }
     return { query: search.value, drafts: typed };
   };
-  opCheckin.view = { repaint: repaint, keep: keep };
+  /**
+   * 號碼沒存到（design D13）：說明寫在目前畫面上那個人底下，欄位改回已存好的號碼（還沒有號碼就是空白）。
+   *
+   * @param {number} seq 序號，例：15
+   * @param {string} message 說明，例：'號碼 7 已經給了「王小明」（序號 3）'
+   * @param {string} sentText 送出時欄位裡的字，例：'7'
+   * @return {void}
+   * ⚠ 送出後欄位又被改過（跟 sentText 不同）就不動欄位，只寫說明
+   */
+  const tagFailed = (seq, message, sentText) => {
+    const item = items.find((candidate) => candidate.seq === seq);
+    if (item === undefined || item.tagInput === null) {
+      return;
+    }
+    item.error.textContent = message;
+    item.tagInput.setAttribute('aria-invalid', 'true');
+    if (item.tagInput.value !== sentText) {
+      return;
+    }
+    const row = savedSnap().pl.find((candidate) => candidate[SNAP_PL.seq] === seq);
+    // 已存好的號碼，例：'5'；還沒有號碼是 ''
+    let savedText = '';
+    if (row !== undefined && row[SNAP_PL.tag] !== null) {
+      savedText = String(row[SNAP_PL.tag]);
+    }
+    item.tagInput.value = savedText;
+  };
+  opCheckin.view = { repaint: repaint, keep: keep, tagFailed: tagFailed };
 
   for (const item of items) {
     if (item.tagForm === null) {
@@ -3361,16 +3399,29 @@ function checkinSection(token, name, snap, onChanged, kept) {
     item.tagForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearInvalid(item.tagForm, item.error);
-      const parsed = parseTag(item.tagInput.value);
+      opCheckin.tagErrors.delete(item.seq);
+      // 送出時欄位裡的字，例：'7'
+      const sentText = item.tagInput.value;
+      const parsed = parseTag(sentText);
       if (!parsed.ok) {
-        rejectField(item.tagInput, item.error, MSG_TAG_NOT_POSITIVE);
+        opCheckin.tagErrors.set(item.seq, MSG_TAG_NOT_POSITIVE);
+        opCheckin.view.tagFailed(item.seq, MSG_TAG_NOT_POSITIVE, sentText);
+        item.tagInput.focus();
         return;
       }
+      // 送出時的 opRenderSeq：回應回來前換了畫面就不記說明
+      const renderSeq = opRenderSeq;
       // 只停用自己的「儲存」（callWithButton 負責）：別人的報到與號碼照常可以按（design D6）
       const result = await opCall(item.tagSave, item.error, 'setTag', [token, name, item.seq, parsed.tag]);
       if (!result.ok) {
         // callWithButton 已經把「儲存」打開；這個人的報到還沒存好時要再停用
         item.tagSave.disabled = opCheckin.sending.has(item.seq) || opCheckin.waiting.has(item.seq);
+        // 等回應期間整頁重畫過時 item 已經不在畫面上，說明要經 opCheckin 寫到目前的畫面（design D13）
+        const stillHere = renderSeq === opRenderSeq && opCheckin.view !== null;
+        if (stillHere) {
+          opCheckin.tagErrors.set(item.seq, result.error);
+          opCheckin.view.tagFailed(item.seq, result.error, sentText);
+        }
         return;
       }
       let note = '號碼已清掉';
@@ -3392,6 +3443,13 @@ function checkinSection(token, name, snap, onChanged, kept) {
         row = item.player;
       }
       opCheckin.waiting = queueTap(opCheckin, row[SNAP_PL.checkedIn] === 1, item.seq);
+      // 變成沒報到：號碼列會藏起來，號碼沒存到的說明也一起拿掉（design D13）
+      const nowIn = screenCheckedIn(opCheckin, item.seq, row[SNAP_PL.checkedIn] === 1);
+      const dropTagError = !nowIn && item.tagForm !== null;
+      if (dropTagError) {
+        opCheckin.tagErrors.delete(item.seq);
+        clearInvalid(item.tagForm, item.error);
+      }
       repaint();
       // 沒有請求在路上就馬上送；有的話等它回來再一起送（design D6）
       const canSend = opCheckin.sending.size === 0 && opCheckin.waiting.size > 0;
