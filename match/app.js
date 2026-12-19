@@ -75,6 +75,9 @@ const CODE_MUST_CHANGE = 'mustChange';
 /** 伺服器回的錯誤代碼：賽程不存在（Code.gs 的 ERR_NO_EVENT）。 */
 const CODE_NO_EVENT = 'noEvent';
 
+/** 伺服器回的錯誤代碼：沒有這個賽程的權限（Code.gs 的 ERR_NO_ACCESS）。 */
+const CODE_NO_ACCESS = 'noAccess';
+
 /** 角色：admin（Code.gs 的 ROLE_ADMIN）。 */
 const ROLE_ADMIN = 'admin';
 
@@ -154,8 +157,8 @@ const PHASE_LABELS = new Map([
   [PHASE_DONE, '已結束'],
 ]);
 
-/** 快照 ev（賽程設定）的欄位位置（Code.gs 的 SNAP_EV）。 */
-const SNAP_EV = { name: 0, regular: 1, tagMode: 2, tableNaming: 3, refCode: 4, creator: 5, createdAt: 6 };
+/** 快照 ev（賽程設定）的欄位位置（Code.gs 的 SNAP_EV）；shares 是分享名單的帳號陣列，例：['amy']。 */
+const SNAP_EV = { name: 0, regular: 1, tagMode: 2, tableNaming: 3, refCode: 4, creator: 5, createdAt: 6, shares: 7 };
 
 /** 快照 pl（名單每人一列）的欄位位置（Code.gs 的 SNAP_PL）。 */
 const SNAP_PL = { seq: 0, name: 1, phone: 2, source: 3, checkedIn: 4, tag: 5 };
@@ -300,13 +303,13 @@ async function callApi(action, args) {
   }
 }
 
-/** 正在讀資料（第一次載入、按「重新整理」）的請求有幾個；大於 0 時頁首第一排下面的讀取條在跑。 */
+/** 人按下去才開始的請求（第一次載入、按鈕、報到的背景送出）有幾個還沒回來；大於 0 時頁首第一排下面的讀取條在跑。 */
 let loadingCount = 0;
 
 /**
- * 讀資料期間讓頁首第一排下面的讀取條跑起來（design D18）：第一次載入與按「重新整理」用，背景自動更新不用。
+ * 人按下去才開始的讀寫期間讓頁首第一排下面的讀取條跑起來（operator-header spec）：第一次載入、所有按鈕、報到的背景送出用，背景自動更新不用。
  *
- * @param {Promise<object>} pending 讀資料的請求，例：callApi('getEvent', [token, name])
+ * @param {Promise<object>} pending 請求，例：callApi('getEvent', [token, name])
  * @return {Promise<object>} 原樣回傳 pending 的結果
  * ⚠ 讀取條掛在 <html> 的 is-loading 上（app.css 畫），同時有好幾個請求時等最後一個回來才停
  */
@@ -324,7 +327,7 @@ async function withLoadingBar(pending) {
 }
 
 /**
- * 按鈕觸發的呼叫：呼叫期間按鈕停用並顯示處理中，失敗訊息寫進指定的錯誤區塊。
+ * 按鈕觸發的呼叫：呼叫期間按鈕停用並顯示處理中、頁首讀取條在跑，失敗訊息寫進指定的錯誤區塊。
  *
  * @param {HTMLButtonElement} button 被按的按鈕，例：登入鈕
  * @param {HTMLElement} errorBox 顯示錯誤的元素，例：表單底下的 <p class="form-error">
@@ -338,7 +341,7 @@ async function callWithButton(button, errorBox, action, args) {
   button.setAttribute('aria-busy', 'true');
   errorBox.textContent = '';
   try {
-    const result = await callApi(action, args);
+    const result = await withLoadingBar(callApi(action, args));
     if (!result.ok) {
       errorBox.textContent = result.error;
     }
@@ -506,6 +509,7 @@ const ICONS = {
   'sun': [['circle', { cx: '12', cy: '12', r: '4' }], ['path', { d: 'M12 2v2' }], ['path', { d: 'M12 20v2' }], ['path', { d: 'm4.93 4.93 1.41 1.41' }], ['path', { d: 'm17.66 17.66 1.41 1.41' }], ['path', { d: 'M2 12h2' }], ['path', { d: 'M20 12h2' }], ['path', { d: 'm6.34 17.66-1.41 1.41' }], ['path', { d: 'm19.07 4.93-1.41 1.41' }]],
   'qr-code': [['rect', { width: '5', height: '5', x: '3', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '16', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '3', y: '16', rx: '1' }], ['path', { d: 'M21 16h-3a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 21v.01' }], ['path', { d: 'M12 7v3a2 2 0 0 1-2 2H7' }], ['path', { d: 'M3 12h.01' }], ['path', { d: 'M12 3h.01' }], ['path', { d: 'M12 16v.01' }], ['path', { d: 'M16 12h1' }], ['path', { d: 'M21 12v.01' }], ['path', { d: 'M12 21v-1' }]],
   'settings': [['path', { d: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' }], ['circle', { cx: '12', cy: '12', r: '3' }]],
+  'share-2': [['circle', { cx: '18', cy: '5', r: '3' }], ['circle', { cx: '6', cy: '12', r: '3' }], ['circle', { cx: '18', cy: '19', r: '3' }], ['line', { x1: '8.59', x2: '15.42', y1: '13.51', y2: '17.49' }], ['line', { x1: '15.41', x2: '8.59', y1: '6.51', y2: '10.49' }]],
 };
 
 /**
@@ -836,17 +840,14 @@ function mountAccentPicker(viewId) {
 }
 
 /**
- * 把頁首的圖示與標題換成目前的分頁（design D14）：底部分頁鈕的圖示跟頁首是同一個。
+ * 把頁首的標題換成目前分頁的名稱（operator-header spec）：只有文字，圖示只在底部分頁鈕上。
  *
  * @param {string} headId 頁首 <h1> 的 id，例：'p-head-title'
- * @param {{label: string, picture: SVGSVGElement}} tab 目前的分頁，例：{label: '對戰表', picture: icon('trophy')}
+ * @param {{label: string}} tab 目前的分頁，例：{label: '對戰表', picture: icon('trophy')}
  * @return {void}
- * ⚠ 圖示用 cloneNode 複製一份：同一個 SVG 節點只能在一個地方，直接拿會從分頁鈕上被搬走
  */
 function setTabHead(headId, tab) {
-  const title = document.getElementById(headId);
-  const mark = el('span', { className: 'brand-mark', 'aria-hidden': 'true' }, [tab.picture.cloneNode(true)]);
-  title.replaceChildren(mark, tab.label);
+  document.getElementById(headId).textContent = tab.label;
 }
 
 /**
@@ -855,7 +856,7 @@ function setTabHead(headId, tab) {
  * @param {string} idPrefix 分頁鈕與內容區 id 的開頭，例：'p-tab'（分頁鈕是 'p-tab-mine'，內容區是 'p-tab-mine-panel'）
  * @param {Array<{key: string, label: string, picture: SVGSVGElement}>} tabs 分頁，第一個是一開始選中的，
  *   例：[{key: 'mine', label: '我的', picture: icon('user')}, {key: 'bracket', label: '對戰表', picture: icon('trophy')}]
- * @param {string} headId 頁首 <h1> 的 id，換分頁時頁首的圖示與標題跟著換成這一頁，例：'p-head-title'
+ * @param {string} headId 頁首 <h1> 的 id，換分頁時頁首的標題跟著換成這一頁，例：'p-head-title'
  * @param {function(string): void=} onPick 每次選中分頁時呼叫（含一開始選中第一頁），參數是分頁的 key，
  *   例：(key) => { currentTab = key; }，key 例：'register'；不需要時省略
  * @return {{node: HTMLElement, panels: Object<string, HTMLElement>, select: function(string): void}} node 放在畫面最前面；
@@ -989,8 +990,60 @@ function dropEventCache(name) {
  */
 let opLeftDeleted = null;
 
+/**
+ * 空的報到佇列（design D6）。
+ *
+ * @param {string} name 賽程名稱，例：'2026 春季賽'；還沒畫報到區塊時給 ''
+ * @return {{name: string, sending: Map<number, boolean>, waiting: Map<number, boolean>, view: (object|null)}} 例：{name: '2026 春季賽', sending: Map{}, waiting: Map{}, view: null}
+ */
+function emptyCheckin(name) {
+  return { name: name, sending: new Map(), waiting: new Map(), view: null };
+}
+
+/**
+ * 賽程頁還沒存好的報到（design D6），只記一個賽程。sending 是已經送出、還沒回來的那一批，waiting 是送出期間再點、等下一批送的，
+ * 都是序號 → 目標狀態（true＝報到），例：{name: '2026 春季賽', sending: Map{12 → true}, waiting: Map{15 → true, 3 → false}, view: {…}}；
+ * view 是畫面上的報到區塊登記的 {repaint, keep}（checkinSection 每次建好就換），還沒有時是 null
+ * ⚠ 不跟著整頁重畫：checkinSection 重建時從這裡疊加畫面狀態；renderOp 換畫面時整份換成空的
+ */
+let opCheckin = emptyCheckin('');
+
+/** renderOp 最後畫的畫面網址（路徑＋查詢字串），例：'/beybladeX_Meta_Atlas/match/?e=2026+%E6%98%A5%E5%AD%A3%E8%B3%BD'；報到還沒存好時按上一頁，用它把網址推回來（design D7）。 */
+let opShownUrl = '';
+
+/** 報到還沒存好時擋下換畫面的提示（roster-checkin spec）。 */
+const MSG_CHECKIN_BUSY = '報到還在儲存，存好再離開';
+
+/**
+ * 還有沒存好的報到嗎（design D7）。
+ *
+ * @return {boolean} sending 或 waiting 不是空的時回 true
+ */
+function checkinBusy() {
+  return opCheckin.sending.size > 0 || opCheckin.waiting.size > 0;
+}
+
+/**
+ * 在賽程頁分頁外面的狀態區顯示一句話（design D7）：報到沒存到、報到還在儲存時擋下換畫面，不管停在哪個分頁都看得到。
+ *
+ * @param {string} text 要顯示的話，例：'報到還在儲存，存好再離開'；給 '' 就清空
+ * @return {void}
+ * ⚠ 不在賽程頁時（找不到 #ev-status）不做事
+ */
+function checkinStatus(text) {
+  const box = document.getElementById('ev-status');
+  if (box === null) {
+    return;
+  }
+  if (text === '') {
+    box.replaceChildren();
+    return;
+  }
+  box.replaceChildren(el('div', { className: 'notice error alert alert-danger' }, [icon('circle-alert'), el('span', { text: text })]));
+}
+
 /** 賽程頁的獨立畫面（網址 ?e=賽程&s=這些值，design D3）。 */
-const EVENT_SUB_KINDS = ['walkin', 'import', 'round', 'undo', 'settings', 'delete'];
+const EVENT_SUB_KINDS = ['walkin', 'import', 'round', 'undo', 'settings', 'share', 'delete'];
 
 /** 賽程頁獨立畫面拿到資料前的頁名；產生、撤銷拿到資料後換成「產生第 N 輪」「撤銷第 N 輪」。 */
 const EVENT_SUB_TITLES = {
@@ -999,6 +1052,7 @@ const EVENT_SUB_TITLES = {
   round: '產生下一輪',
   undo: '撤銷一輪',
   settings: '賽程設定',
+  share: '分享',
   delete: '刪除賽程',
 };
 
@@ -1006,9 +1060,25 @@ const EVENT_SUB_TITLES = {
  * 操作者頁啟動：上一頁／下一頁時重畫，然後畫出目前網址的畫面。
  *
  * @return {void}
+ * ⚠ 報到還沒存好時上一頁不換畫面、關閉分頁要瀏覽器確認（design D7）
  */
 function startOp() {
-  window.addEventListener('popstate', () => renderOp(true));
+  window.addEventListener('popstate', () => {
+    if (checkinBusy()) {
+      // 網址已經被瀏覽器換成上一筆：推回賽程頁的網址、不重畫（多一筆瀏覽紀錄，見 design 的 Risks）
+      history.pushState(null, '', opShownUrl);
+      checkinStatus(MSG_CHECKIN_BUSY);
+      return;
+    }
+    renderOp(true);
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (checkinBusy()) {
+      event.preventDefault();
+      // 舊版瀏覽器要設 returnValue 才會跳離開確認
+      event.returnValue = '';
+    }
+  });
   renderOp(false);
 }
 
@@ -1079,8 +1149,14 @@ function opUrl(params) {
  * @param {Object<string, string>} params 網址參數，例：{s: 'accounts'}
  * @param {boolean=} replace true 時取代目前這筆瀏覽紀錄（登出、被導回清單這類不該按上一頁回來的情況），例：true
  * @return {void}
+ * ⚠ 報到還沒存好時，replace 不是 true 的（使用者自己要換畫面）不換、在狀態區提示（design D7）；replace 是被導走，照常換
  */
 function opGo(params, replace) {
+  const blocked = !replace && checkinBusy();
+  if (blocked) {
+    checkinStatus(MSG_CHECKIN_BUSY);
+    return;
+  }
   const url = opUrl(params);
   if (replace) {
     history.replaceState(null, '', url);
@@ -1370,6 +1446,9 @@ function isEventScreen(screen) {
  */
 function renderOp(moveFocus) {
   opRenderSeq += 1;
+  // 會走到這裡的換畫面，使用者自己按的在報到存好前已經被 opGo／popstate 擋下，剩下的是被導走（登入失效、賽程不存在、沒有權限）：
+  // 還沒存好的報到作廢，晚到的回應靠 opRenderSeq 丟掉
+  opCheckin = emptyCheckin('');
   // 選單的按鈕等一下會被換掉，先收起來，免得 headPopOpen 指著已經不在畫面上的按鈕
   closeHeadPop();
   const token = storageGet('token');
@@ -1387,6 +1466,7 @@ function renderOp(moveFocus) {
     history.replaceState(null, '', opUrl({}));
     route = opRoute(location.search, loggedIn);
   }
+  opShownUrl = location.pathname + location.search;
   const forced = loggedIn && opMustChange;
   // 離開賽程相關的畫面（賽程清單、登入、帳號…）：回賽程頁的分頁與已經拿到的資料都不再用（design D4、D5）
   const staysOnEvent = !forced && isEventScreen(route.screen);
@@ -1917,6 +1997,24 @@ function leaveIfGone(result, name) {
 }
 
 /**
+ * 這個帳號沒有賽程的權限（沒被分享、或分享被取消）時，丟掉已經拿到的資料、回賽程清單並說明（event-sharing spec、design D11）。
+ *
+ * @param {{code: string}} result callApi 的結果，例：{ok: false, data: null, error: '沒有這個賽程的權限，請找建立者或 admin 分享給你', code: 'noAccess'}
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @return {boolean} 是「沒有權限」、已經換到清單時回 true；其他錯誤回 false，由呼叫端顯示
+ * ⚠ 不可以說成「可能已經被刪除」：賽程還在，只是這個帳號看不到
+ */
+function leaveNoAccess(result, name) {
+  if (result.code !== CODE_NO_ACCESS) {
+    return false;
+  }
+  dropEventCache(name);
+  opNotice = { text: '沒有賽程「' + name + '」的權限，請找建立者或 admin 分享給你', isError: true };
+  opGo({}, true);
+  return true;
+}
+
+/**
  * 賽程頁：4 個分頁「名單｜對戰｜登記｜QR」，一次只顯示一頁；手機版分頁在底部列、最右邊一格是「重新整理」（event-page-tabs spec、design D2）。
  * 不常用與危險的功能在右上角的「目錄」，各自是一個獨立畫面（eventSubScreen）；返回鈕在頁首左格。
  *
@@ -1932,6 +2030,16 @@ function eventScreen(token, name) {
   let firstLoading = false;
   // 使用者在第一次讀取期間自己點過分頁：資料回來時不換成預設分頁
   let pickedWhileLoading = false;
+  // 頁首右邊的「已報到 N 人」：停在「名單」分頁、而且名單不是空的時顯示，其他時候清空（design D9）；tabBar 一建好就會呼叫，要寫在它前面
+  const paintHeadCount = () => {
+    const cacheIsHere = opEventCache !== null && opEventCache.name === name;
+    const showCount = currentTab === 'roster' && cacheIsHere && opEventCache.data.snap.pl.length > 0;
+    if (showCount) {
+      headStamp('op-head-stamp', 'roster-count', rosterCountText(opEventCache.data.snap, opCheckin));
+    } else {
+      headStamp('op-head-stamp', '', '');
+    }
+  };
   // 賽程頁的 4 個分頁（名單、對戰、登記、QR）；圖示直接寫 icon('名稱')，run-checks.mjs 靠這個寫法找出用到哪些圖示
   const tabs = tabBar('ev-tab', [
     { key: 'roster', label: '名單', picture: icon('users') },
@@ -1943,6 +2051,7 @@ function eventScreen(token, name) {
     if (firstLoading) {
       pickedWhileLoading = true;
     }
+    paintHeadCount();
   });
   // 換到這個賽程的獨立畫面（含號碼對照表、投影對戰表）：先記下目前的分頁，返回時回到這一頁（design D4）
   const openSub = (s) => {
@@ -1953,9 +2062,11 @@ function eventScreen(token, name) {
   const panels = tabs.panels;
   // 第一次讀取時的灰塊與失敗訊息，放在分頁外面：不管停在哪一頁都看得到
   const loadBox = el('div', { className: 'ev-load' });
+  // 報到沒存到、報到還在儲存時擋下換畫面的提示（design D7），也在分頁外面、放在分頁內容的最上方；內容由 checkinStatus 換
+  const statusBox = el('div', { id: 'ev-status', className: 'ev-status', role: 'status' });
   const refresh = button('重新整理', { icon: 'rotate-cw', disabled: true });
   const refreshError = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const frame = backScreen([tabs.node, panels.roster, panels.bracket, panels.register, panels.qr, loadBox], [refresh], refreshError);
+  const frame = backScreen([tabs.node, statusBox, panels.roster, panels.bracket, panels.register, panels.qr, loadBox], [refresh], refreshError);
   frame.classList.add('has-tabs', 'has-tabs-4', 'ev-screen');
   setHeadTools(nav.node);
   // 做「登記」分頁內容的函式；選過的台記在它裡面。show 寫在後面，用箭頭函式等到真的登記成功才取用
@@ -1964,7 +2075,7 @@ function eventScreen(token, name) {
   // 拿到賽程資料後重畫 4 個分頁的內容：分頁列不重建、選中的分頁不變；第一次載入、重新整理、分頁裡的動作共用。
   // flash 是剛做完某個動作要帶到新畫面的東西：分頁裡的動作例：{checkin: {query: '678', seq: 12, note: ''}}、{tags: '已把 30 人隨機編成 1～30 號'}、
   // {refQr: '已換成新的裁判 QR…'}、{register: '已登記第 5 場：#10 趙六 贏'}；從獨立畫面做完事回來例：{round: '已產生第 2 輪：4 場，分到 2 台'}、
-  // {walkin: {seq: 41, name: '陳大文'}}、{imported: {count: 40, …}}、{settings: '設定已儲存'}；平常省略
+  // {walkin: {seq: 41, name: '陳大文'}}、{imported: {count: 40, …}}、{settings: '設定已儲存'}、{shared: '已分享給 amy、bob'}；平常省略
   const show = (data, flash) => {
     const done = flash || {};
     opEventCache = { name: name, data: data };
@@ -1983,6 +2094,10 @@ function eventScreen(token, name) {
     if (done.settings !== undefined) {
       panels[currentTab].prepend(statusNotice(done.settings));
     }
+    if (done.shared !== undefined) {
+      panels[currentTab].prepend(statusNotice(done.shared));
+    }
+    paintHeadCount();
     refresh.disabled = false;
   };
   // 從獨立畫面、號碼對照表、投影對戰表回來時記的分頁與提示（只用這一次）；從賽程清單點進來、重新載入時是 null
@@ -2009,13 +2124,18 @@ function eventScreen(token, name) {
     }
     show(data, flash);
   };
-  // 賽程被別人刪掉了：回清單並說明
-  const gone = (result) => leaveIfGone(result, name);
+  // 賽程被別人刪掉、或這個帳號沒有權限：回清單並說明
+  const gone = (result) => leaveIfGone(result, name) || leaveNoAccess(result, name);
   // 建這個畫面時的 opRenderSeq：重新整理的回應晚到、畫面已經換掉時用來丟掉回應（N4，照抄對戰表）
   const seq = opRenderSeq;
 
   refresh.addEventListener('click', async () => {
-    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
+    // 報到還沒存好：重讀會蓋掉畫面上還在儲存的勾記，先不讀（design D7）
+    if (checkinBusy()) {
+      checkinStatus(MSG_CHECKIN_BUSY);
+      return;
+    }
+    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
     if (seq !== opRenderSeq) {
       return;
     }
@@ -2121,6 +2241,8 @@ function eventSubScreen(token, name, kind) {
       section = undoSection(token, name, data.snap, finish);
     } else if (kind === 'settings') {
       section = eventSettings(token, name, data, finish);
+    } else if (kind === 'share') {
+      section = shareSection(token, name, data, finish);
     } else {
       section = deleteEventSection(token, name, data.snap, redrawDelete, false);
     }
@@ -2145,7 +2267,7 @@ function eventSubScreen(token, name, kind) {
       opEventCache = { name: name, data: data };
       draw(data);
     },
-    onFailure: (result) => leaveIfGone(result, name),
+    onFailure: (result) => leaveIfGone(result, name) || leaveNoAccess(result, name),
   });
   return frame;
 }
@@ -2533,10 +2655,10 @@ function foldMenuRow(entry, openSub) {
 /**
  * 賽程頁「目錄」要列哪幾項：只列這個階段可以開的獨立畫面，不列分頁（event-page-tabs spec 的 Contents menu lists the separate screens）。
  *
- * @param {{phase: string, snap: {pl: Array, rd: Array, mt: Array}}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}}
+ * @param {{phase: string, snap: {pl: Array, rd: Array, mt: Array}, manage: boolean}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}, manage: true}
  * @return {Array<{icon: string, label: string, s: string, danger: boolean}>} 由上到下；s 是那個畫面網址的 s，
  *   例：[{icon: 'swords', label: '產生第 3 輪', s: 'round', danger: false}, {icon: 'presentation', label: '投影對戰表', s: 'board', danger: false}, …]
- * ⚠ 產生下一輪、撤銷列不列跟 subBlocked 同一套條件：決賽輪沒有產生下一輪、本輪有結果之後沒有撤銷
+ * ⚠ 產生下一輪、撤銷、分享、刪除列不列跟 subBlocked 同一套條件：決賽輪沒有產生下一輪、本輪有結果之後沒有撤銷、被分享的人沒有分享與刪除
  */
 function menuTargets(data) {
   const entries = [];
@@ -2560,7 +2682,12 @@ function menuTargets(data) {
     entries.push({ icon: 'presentation', label: '投影對戰表', s: 'board', danger: false });
   }
   entries.push({ icon: 'settings', label: '賽程設定', s: 'settings', danger: false });
-  entries.push({ icon: 'trash-2', label: '刪除賽程', s: 'delete', danger: true });
+  if (subBlocked('share', data) === null) {
+    entries.push({ icon: 'share-2', label: '分享', s: 'share', danger: false });
+  }
+  if (subBlocked('delete', data) === null) {
+    entries.push({ icon: 'trash-2', label: '刪除賽程', s: 'delete', danger: true });
+  }
   return entries;
 }
 
@@ -2610,14 +2737,21 @@ function latestResultCount(snap) {
 }
 
 /**
- * 獨立畫面在這個階段能不能做（直接開網址時用；目錄也只列能做的）。只是畫面上的判斷，送出時伺服器會再檢查一次。
+ * 獨立畫面在這個階段、這個帳號能不能做（直接開網址時用；目錄也只列能做的）。只是畫面上的判斷，送出時伺服器會再檢查一次。
  *
  * @param {string} kind EVENT_SUB_KINDS 之一，例：'undo'
- * @param {{phase: string, snap: {rd: Array, mt: Array}}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}}
- * @return {string|null} 可以做回 null；不能做回原因，例：'第 2 輪已經有結果，不能撤銷。'
+ * @param {{phase: string, snap: {rd: Array, mt: Array}, manage: boolean}} data getEvent 回的資料，例：{phase: 'playing', snap: {…}, manage: false}
+ * @return {string|null} 可以做回 null；不能做回原因，例：'第 2 輪已經有結果，不能撤銷。'、'只有建立者和 admin 可以分享賽程'
+ * ⚠ 分享與刪除看 data.manage（伺服器算的），不在前端比對建立者：直接開網址時還不知道自己是誰
  */
 function subBlocked(kind, data) {
   const phase = data.phase;
+  if (kind === 'share' && !data.manage) {
+    return '只有建立者和 admin 可以分享賽程';
+  }
+  if (kind === 'delete' && !data.manage) {
+    return '只有建立者和 admin 可以刪除賽程';
+  }
   if (kind === 'walkin') {
     if (phase === PHASE_CHECKIN) {
       return null;
@@ -2655,7 +2789,7 @@ function subBlocked(kind, data) {
     }
     return null;
   }
-  // 賽程設定、刪除賽程任何階段都可以
+  // 賽程設定、分享、刪除賽程任何階段都可以
   return null;
 }
 
@@ -2665,11 +2799,11 @@ function subBlocked(kind, data) {
 const opRegisterTable = new Map();
 
 /**
- * 賽程頁「登記」分頁的內容：沿用裁判頁「登記」分頁的面板（refRegister），送出時帶這場賽程目前的裁判通行碼（result-entry spec）。
+ * 賽程頁「登記」分頁的內容：沿用裁判頁「登記」分頁的面板（refRegister），送出時用操作者的登入、不帶裁判通行碼（result-entry spec、design D10）。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
- * @param {function(object, object): void} onChanged 登記成功、重讀完整快照後重畫賽程頁，例：eventScreen 裡的 show（第二個參數給 {register: 提示}）
+ * @param {function(object, object): void} onChanged 登記成功後用回應的完整資料重畫賽程頁，例：eventScreen 裡的 show（第二個參數給 {register: 提示}）
  * @return {function(object, string): HTMLElement} 每次重畫時呼叫，參數依序是快照、登記成功的提示（沒有給 ''），
  *   例：build(snap, '已登記第 5 場：#10 趙六 贏')；回 <section class="op-register">
  * ⚠ 選台記在這裡；重畫時放掉填到一半的表單（跟裁判頁按重新整理一樣）
@@ -2721,45 +2855,24 @@ function eventRegister(token, name, onChanged) {
     focusById(focusId);
   };
   ui.onSubmit = async (submitButton, errorBox, args, noticeText) => {
-    const code = snap.ev[SNAP_EV.refCode];
     // 送出時的 opRenderSeq
     const screenSeq = opRenderSeq;
-    const saved = await callWithButton(submitButton, errorBox, 'setResult', [name, code].concat(args));
-    // 等回應時換了畫面：畫面不動、不把使用者拉回去（N4）；登記成功的話丟掉已經拿到的資料，回應只有公開快照、不能拿來畫賽程頁（design D11 的 F1）
+    // args 是 [輪, 場, 勝者, A 分, B 分, A 序號, B 序號]，跟裁判送 setResult 的一樣，只是前面換成 token
+    const saved = await opCall(submitButton, errorBox, 'recordResult', [token, name].concat(args));
+    // 等回應時換了畫面：畫面不動、不把使用者拉回去（N4）；登記成功的話用回應的完整資料更新已經拿到的資料（design D10）
     if (screenSeq !== opRenderSeq) {
       if (saved.ok) {
-        dropEventCache(name);
+        refreshEventCache(name, saved.data);
       }
       return;
     }
-    if (!saved.ok) {
-      return;
-    }
-    if (saved.data.status === POLL_MISSING) {
-      leaveIfGone({ code: CODE_NO_EVENT }, name);
-      return;
-    }
-    if (saved.data.status === POLL_DENIED) {
-      errorBox.textContent = '裁判通行碼已更換，請按重新整理';
-      return;
-    }
-    // setResult 回的是公開快照（沒有電話與通行碼），改用 token 重讀完整的
-    const fresh = await opCall(submitButton, errorBox, 'getEvent', [token, name]);
-    // 等回應時換了畫面：畫面不動、不把使用者拉回去（N4）；成功的話只更新已經拿到的資料（design D11 的 F1）
-    if (screenSeq !== opRenderSeq) {
-      if (fresh.ok) {
-        refreshEventCache(name, fresh.data);
-      }
-      return;
-    }
-    if (fresh.ok) {
-      onChanged(fresh.data, { register: noticeText });
+    if (saved.ok) {
+      onChanged(saved.data, { register: noticeText });
       focusById('ref-notice');
       return;
     }
-    if (!leaveIfGone(fresh, name)) {
-      errorBox.textContent = '結果已儲存，但畫面沒有更新（' + fresh.error + '），請按重新整理';
-    }
+    leaveIfGone(saved, name);
+    leaveNoAccess(saved, name);
   };
 
   return (nextSnap, notice) => {
@@ -2809,16 +2922,20 @@ function playerGroup(player, regular) {
  * 報到畫面上方的三組計數：正選已到／總數、候補已到／總數、現場人數。
  *
  * @param {{ev: Array, pl: Array}} snap 快照
+ * @param {Map<number, boolean>=} state 畫面狀態（checkinScreenState 的結果），例：Map{12 → true, 15 → false}；省略時用快照裡存好的
  * @return {{regularIn: number, regular: number, reserveIn: number, reserve: number, walkin: number}}
  *   例：{regularIn: 28, regular: 32, reserveIn: 5, reserve: 8, walkin: 2}
  * ⚠ 現場只算人數、不管有沒有報到（spec 寫的是「現場 人數」）
  */
-function checkinCounts(snap) {
+function checkinCounts(snap, state) {
   const counts = { regularIn: 0, regular: 0, reserveIn: 0, reserve: 0, walkin: 0 };
   const regular = snap.ev[SNAP_EV.regular];
   for (const player of snap.pl) {
     const group = playerGroup(player, regular);
-    const isIn = player[SNAP_PL.checkedIn] === 1;
+    let isIn = player[SNAP_PL.checkedIn] === 1;
+    if (state !== undefined) {
+      isIn = state.get(player[SNAP_PL.seq]);
+    }
     if (group === GROUP_WALKIN) {
       counts.walkin += 1;
     } else if (group === GROUP_REGULAR) {
@@ -2834,6 +2951,97 @@ function checkinCounts(snap) {
     }
   }
   return counts;
+}
+
+/**
+ * 一個人畫面上是不是報到（design D6）：等著送的最新，其次是送出中的，都沒有才用已存好的。
+ *
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
+ * @param {number} seq 序號，例：12
+ * @param {boolean} savedIn 已存好的狀態（快照裡是不是報到），例：false
+ * @return {boolean} 例：true
+ */
+function screenCheckedIn(queue, seq, savedIn) {
+  if (queue.waiting.has(seq)) {
+    return queue.waiting.get(seq);
+  }
+  if (queue.sending.has(seq)) {
+    return queue.sending.get(seq);
+  }
+  return savedIn;
+}
+
+/**
+ * 每個人畫面上的報到狀態（design D6）：佇列裡有就用佇列的目標狀態，沒有就用已存好的快照。名單、頁內計數、頁首人數都讀這個。
+ *
+ * @param {{pl: Array}} savedSnap 已存好的快照，例：{pl: [[12, '王小明', '0912345678', '匯入', 0, null], …], …}
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
+ * @return {Map<number, boolean>} 序號 → 畫面上是不是報到，例：Map{12 → true, 15 → false}
+ */
+function checkinScreenState(savedSnap, queue) {
+  const state = new Map();
+  for (const player of savedSnap.pl) {
+    const seq = player[SNAP_PL.seq];
+    state.set(seq, screenCheckedIn(queue, seq, player[SNAP_PL.checkedIn] === 1));
+  }
+  return state;
+}
+
+/**
+ * 點一下某個人之後的 waiting（design D6）：目標是畫面狀態的相反；目標跟已存好的一樣、而且他不在 sending 裡時從 waiting 拿掉（點兩下等於沒改）。
+ *
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
+ * @param {boolean} saved 這個人已存好的狀態（最新快照裡是不是報到），例：false
+ * @param {number} seq 被點的人的序號，例：12
+ * @return {Map<number, boolean>} 新的 waiting，例：Map{12 → true}
+ * ⚠ 回傳新的一份，不改 queue；在 sending 裡的人，目標跟已存好一樣也要放進 waiting：送出中的那一批存好後要再改回來
+ */
+function queueTap(queue, saved, seq) {
+  const target = !screenCheckedIn(queue, seq, saved);
+  const waiting = new Map(queue.waiting);
+  const backToSaved = target === saved && !queue.sending.has(seq);
+  if (backToSaved) {
+    waiting.delete(seq);
+  } else {
+    waiting.set(seq, target);
+  }
+  return waiting;
+}
+
+/**
+ * 頁首「已報到 N 人」的文字（operator-header spec），N 是畫面上打勾的人（含還在儲存的）。
+ *
+ * @param {{pl: Array}} savedSnap 已存好的快照
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
+ * @return {string} 例：'已報到 28 人'
+ */
+function rosterCountText(savedSnap, queue) {
+  let count = 0;
+  for (const isIn of checkinScreenState(savedSnap, queue).values()) {
+    if (isIn) {
+      count += 1;
+    }
+  }
+  return '已報到 ' + count + ' 人';
+}
+
+/**
+ * 報到請求失敗時「沒存到」的人（design D6）：畫面狀態跟已存好的不一樣的人，照名單順序。
+ *
+ * @param {{pl: Array}} savedSnap 已存好的快照
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 清空前的報到佇列，例：opCheckin
+ * @return {Array<string>} 姓名，例：['王小明', '陳大文']；送出中又點回原狀的人不算
+ */
+function unsavedCheckinNames(savedSnap, queue) {
+  const state = checkinScreenState(savedSnap, queue);
+  const names = [];
+  for (const player of savedSnap.pl) {
+    const changed = state.get(player[SNAP_PL.seq]) !== (player[SNAP_PL.checkedIn] === 1);
+    if (changed) {
+      names.push(player[SNAP_PL.name]);
+    }
+  }
+  return names;
 }
 
 /**
@@ -2897,65 +3105,59 @@ function groupBadge(group) {
 
 /**
  * 報到名單的一項：勾記、姓名＋組別、序號／電話／號碼、報到狀態。第 1 輪產生前整塊是一顆切換鈕，之後只是一塊卡片。
+ * 勾記、狀態文字、號碼與號碼列藏不藏由 paintCheckinItem 畫，建好後要先畫一次。
  *
  * @param {Array<*>} player 快照 pl 的一列，例：[12, '王小明', '0912345678', '匯入', 1, 7]
  * @param {number} regular 正選人數 N，例：32
  * @param {boolean} locked 第 1 輪已產生時傳 true，例：false
- * @param {string} note 顯示在這一項底下的說明，例：'號碼 #7 已一起清掉'；沒有時傳 ''
- * @param {boolean} tagEditable 底下要不要放號碼輸入列（手動模式、第 1 輪前、已報到），例：true
- * @return {{player: Array<*>, li: HTMLElement, button: (HTMLButtonElement|null), error: HTMLElement,
- *   tagForm: (HTMLFormElement|null), tagInput: (HTMLInputElement|null), tagSave: (HTMLButtonElement|null)}}
- *   鎖住時 button 是 null；tagEditable 是 false 時三個 tag 開頭的都是 null
+ * @param {string} note 顯示在這一項底下的說明，例：'號碼 #7 已存好'；沒有時傳 ''
+ * @param {boolean} withTagRow 底下要不要放號碼輸入列（手動模式、第 1 輪前；沒報到的人也先建好、先藏起來），例：true
+ * @return {{seq: number, player: Array<*>, li: HTMLElement, box: HTMLElement, button: (HTMLButtonElement|null), mark: HTMLElement,
+ *   state: HTMLElement, tag: HTMLElement, error: HTMLElement, tagForm: (HTMLFormElement|null), tagInput: (HTMLInputElement|null),
+ *   tagSave: (HTMLButtonElement|null), startTag: string, look: string}}
+ *   鎖住時 button 是 null；withTagRow 是 false 時 tagForm、tagInput、tagSave 都是 null；
+ *   startTag 是號碼欄一開始的字（例：'7'，沒有號碼是 ''）；look 是 paintCheckinItem 上次畫的樣子，還沒畫是 ''
  * ⚠ 姓名與電話來自報名表單，一律走 textContent；號碼輸入列放在切換鈕外面（按鈕裡不能放輸入框）
  */
-function checkinItem(player, regular, locked, note, tagEditable) {
-  const isIn = player[SNAP_PL.checkedIn] === 1;
+function checkinItem(player, regular, locked, note, withTagRow) {
+  const seq = player[SNAP_PL.seq];
   const mark = el('span', { className: 'checkin-mark' });
-  if (isIn) {
-    mark.append(icon('check'));
-  }
-  const meta = [el('span', { className: 'num', text: '序號 ' + player[SNAP_PL.seq] })];
+  // 號碼：寫什麼、藏不藏由 paintCheckinItem 決定（取消報到還沒存好時先藏起來）
+  const tag = el('span', { className: 'num checkin-tag', hidden: true });
+  const meta = [el('span', { className: 'num', text: '序號 ' + seq })];
   if (player[SNAP_PL.phone] !== '') {
     meta.push(el('span', { className: 'num', text: player[SNAP_PL.phone] }));
   }
-  if (player[SNAP_PL.tag] !== null) {
-    meta.push(el('span', { className: 'num checkin-tag', text: '#' + player[SNAP_PL.tag] }));
-  }
-  let stateText = '未報到';
-  if (isIn) {
-    stateText = '已報到';
-  }
+  meta.push(tag);
   const head = el('span', { className: 'checkin-head' }, [
     el('span', { className: 'item-title', text: player[SNAP_PL.name] }),
     groupBadge(playerGroup(player, regular)),
   ]);
   const main = el('span', { className: 'checkin-main' }, [head, el('span', { className: 'item-meta checkin-meta' }, meta)]);
-  const state = el('span', { className: 'checkin-state', text: stateText });
+  const state = el('span', { className: 'checkin-state' });
 
-  let item;
+  let box;
   let toggle = null;
   if (locked) {
-    item = el('div', { className: 'checkin-item', 'data-checked': String(isIn) }, [mark, main, state]);
+    box = el('div', { className: 'checkin-item' }, [mark, main, state]);
   } else {
-    // 狀態由 aria-pressed 告訴讀螢幕軟體，狀態文字只給眼睛看，按鈕名稱才不會跟著變
+    // 狀態由 aria-pressed 告訴讀螢幕軟體，狀態文字只給眼睛看，按鈕名稱才不會跟著變；id 讓整頁重畫後找得回焦點
     state.setAttribute('aria-hidden', 'true');
-    toggle = el('button', {
-      className: 'checkin-item', type: 'button', 'aria-pressed': String(isIn), 'data-seq': player[SNAP_PL.seq],
-    }, [mark, main, state]);
-    item = toggle;
+    toggle = el('button', { id: 'checkin-' + seq, className: 'checkin-item', type: 'button', 'data-seq': seq }, [mark, main, state]);
+    box = toggle;
   }
   const error = el('p', { className: 'form-error', 'aria-live': 'polite' });
-  const parts = [item];
+  const parts = [box];
+  let startTag = '';
+  if (player[SNAP_PL.tag] !== null) {
+    startTag = String(player[SNAP_PL.tag]);
+  }
   let tagForm = null;
   let tagInput = null;
   let tagSave = null;
-  if (tagEditable) {
-    let current = '';
-    if (player[SNAP_PL.tag] !== null) {
-      current = String(player[SNAP_PL.tag]);
-    }
+  if (withTagRow) {
     tagInput = el('input', {
-      id: 'tag-' + player[SNAP_PL.seq], className: 'form-control', type: 'text', inputMode: 'numeric', autocomplete: 'off', value: current,
+      id: 'tag-' + seq, className: 'form-control', type: 'text', inputMode: 'numeric', autocomplete: 'off', value: startTag,
     });
     tagSave = button('儲存', { submit: true });
     // 標籤畫面上只顯示「號碼」，讀螢幕軟體另外讀出是誰的號碼（每一列的標籤才分得出來）
@@ -2963,7 +3165,7 @@ function checkinItem(player, regular, locked, note, tagEditable) {
       '號碼',
       el('span', { className: 'visually-hidden', text: '（' + player[SNAP_PL.name] + '）' }),
     ]);
-    tagForm = el('form', { className: 'checkin-tag-form' }, [label, tagInput, tagSave]);
+    tagForm = el('form', { className: 'checkin-tag-form', hidden: true }, [label, tagInput, tagSave]);
     parts.push(tagForm);
   }
   parts.push(error);
@@ -2971,41 +3173,105 @@ function checkinItem(player, regular, locked, note, tagEditable) {
     parts.push(el('p', { className: 'checkin-note', role: 'status', text: note }));
   }
   return {
-    player: player, li: el('li', {}, parts), button: toggle, error: error, tagForm: tagForm, tagInput: tagInput, tagSave: tagSave,
+    seq: seq, player: player, li: el('li', {}, parts), box: box, button: toggle, mark: mark, state: state, tag: tag, error: error,
+    tagForm: tagForm, tagInput: tagInput, tagSave: tagSave, startTag: startTag, look: '',
   };
 }
 
 /**
- * 報到區塊：上方三組計數、搜尋框、名單。第 1 輪產生前點一下切換報到；產生後名單只能看（roster-checkin spec）。
+ * 依畫面狀態畫一項報到（design D6）：勾記、aria-pressed、狀態文字（還沒存好是「儲存中」）、號碼、號碼列；跟上次畫的一樣就不動 DOM。
+ *
+ * @param {object} item checkinItem 回的物件
+ * @param {Array<*>} savedRow 這個人已存好的最新那一列，例：[12, '王小明', '0912345678', '匯入', 1, 7]
+ * @param {{sending: Map<number, boolean>, waiting: Map<number, boolean>}} queue 報到佇列，例：opCheckin
+ * @return {void}
+ */
+function paintCheckinItem(item, savedRow, queue) {
+  const seq = savedRow[SNAP_PL.seq];
+  const isIn = screenCheckedIn(queue, seq, savedRow[SNAP_PL.checkedIn] === 1);
+  const saving = queue.sending.has(seq) || queue.waiting.has(seq);
+  // 送出中或等著送的是取消報到：伺服器會一起清掉號碼，畫面上先藏起來
+  const cancelling = queue.sending.get(seq) === false || queue.waiting.get(seq) === false;
+  const tag = savedRow[SNAP_PL.tag];
+  const tagShown = tag !== null && !cancelling;
+  // 這一項要畫成的樣子，例：'true|true|false|7'（報到｜儲存中｜號碼看得到｜號碼）
+  const look = [isIn, saving, tagShown, tag].join('|');
+  if (item.look === look) {
+    return;
+  }
+  item.look = look;
+  item.mark.replaceChildren();
+  if (isIn) {
+    item.mark.append(icon('check'));
+  }
+  if (item.button === null) {
+    item.box.setAttribute('data-checked', String(isIn));
+  } else {
+    item.button.setAttribute('aria-pressed', String(isIn));
+  }
+  let stateText = '未報到';
+  if (saving) {
+    stateText = '儲存中';
+  } else if (isIn) {
+    stateText = '已報到';
+  }
+  item.state.textContent = stateText;
+  item.tag.hidden = !tagShown;
+  item.tag.textContent = '';
+  if (tagShown) {
+    item.tag.textContent = '#' + tag;
+  }
+  // 手動號碼：報到的人才看得到號碼列；報到還沒存好時「儲存」不能按（roster-checkin spec）
+  if (item.tagForm !== null) {
+    item.tagForm.hidden = !isIn;
+    item.tagSave.disabled = saving;
+  }
+}
+
+/**
+ * 報到區塊：上方三組計數、搜尋框、名單。第 1 輪產生前點一下切換報到：畫面先變、背景送出（design D6）；產生後名單只能看（roster-checkin spec）。
  *
  * @param {string} token 登入時拿到的 token
  * @param {string} name 賽程名稱，例：'2026 春季賽'
  * @param {{ev: Array, pl: Array, rd: Array, mt: Array}} snap 快照；rd 有資料就代表第 1 輪已產生、報到鎖住
- * @param {function(object, object): void} onChanged 切換成功時用新資料重畫賽程頁
- * @param {{query: string, seq: number, note: string}=} kept 上一次切換留下來的搜尋字、剛切換的序號、要放在那個人底下的說明，
- *   例：{query: '678', seq: 12, note: '號碼 #7 已一起清掉'}；平常省略
+ * @param {function(object, object): void} onChanged 存好時用新資料重畫賽程頁，例：eventScreen 裡的 show
+ * @param {{query: string, seq: (number|null), note: string, drafts: (Map<number, string>|undefined)}=} kept 上一次重畫前留下來的搜尋字、
+ *   要放說明的人的序號與說明、號碼欄打了還沒存的字，例：{query: '678', seq: 12, note: '號碼 #7 已存好', drafts: Map{15 → '9'}}；平常省略
  * @return {HTMLElement} <section class="checkin">
- * ⚠ 一次只送一個切換：送出期間整份名單停用，較舊的回應才不會蓋掉較新的畫面
+ * ⚠ 建好時把 {repaint, keep} 登記到 opCheckin.view：背景送出回來時用它原地更新、整頁重畫前用它留住輸入
  */
 function checkinSection(token, name, snap, onChanged, kept) {
   const locked = snap.rd.length > 0;
   const regular = snap.ev[SNAP_EV.regular];
-  const counts = checkinCounts(snap);
-  // 手動模式、第 1 輪前：已報到的人底下放號碼輸入列（roster-checkin spec）
+  // 這個賽程第一次畫報到區塊：佇列換成這個賽程的（renderOp 換畫面時已經清成空的）
+  if (opCheckin.name !== name) {
+    opCheckin = emptyCheckin(name);
+  }
+  // 手動模式、第 1 輪前：每個人底下都有號碼輸入列，報到的人才看得到（roster-checkin spec）
   const manualTags = !locked && snap.ev[SNAP_EV.tagMode] === TAG_MODE_MANUAL;
   let keptSeq = null;
   let keptNote = '';
+  // 上一次重畫前號碼欄打了還沒存的字：序號 → 欄位裡的字，例：Map{15 → '9'}
+  let drafts = new Map();
   if (kept !== undefined) {
     keptSeq = kept.seq;
     keptNote = kept.note;
+    if (kept.drafts !== undefined) {
+      drafts = kept.drafts;
+    }
   }
   const items = snap.pl.map((player) => {
     let note = '';
     if (player[SNAP_PL.seq] === keptSeq) {
       note = keptNote;
     }
-    const tagEditable = manualTags && player[SNAP_PL.checkedIn] === 1;
-    return checkinItem(player, regular, locked, note, tagEditable);
+    const item = checkinItem(player, regular, locked, note, manualTags);
+    const hasDraft = item.tagInput !== null && drafts.has(item.seq);
+    if (hasDraft) {
+      item.tagInput.value = drafts.get(item.seq);
+    }
+    paintCheckinItem(item, player, opCheckin);
+    return item;
   });
 
   const search = el('input', {
@@ -3041,17 +3307,53 @@ function checkinSection(token, name, snap, onChanged, kept) {
   search.addEventListener('input', applyFilter);
   applyFilter();
 
-  // 送出期間整份名單（切換鈕與號碼儲存鈕）停用（被按的那一顆由 callWithButton 顯示處理中）
-  const setBusy = (busy) => {
+  // 已存好的最新快照：背景送出成功一批就換新（refreshEventCache），會比建這個區塊時的 snap 新
+  const savedSnap = () => {
+    const cacheIsHere = opEventCache !== null && opEventCache.name === name;
+    if (cacheIsHere) {
+      return opEventCache.data.snap;
+    }
+    return snap;
+  };
+  // 上方三組計數，照畫面狀態算（還在儲存的也算進去）
+  const countStatsFor = (latest) => {
+    const counts = checkinCounts(latest, checkinScreenState(latest, opCheckin));
+    return stats([
+      ['正選已到', counts.regularIn + '／' + counts.regular],
+      ['候補已到', counts.reserveIn + '／' + counts.reserve],
+      ['現場新增', counts.walkin],
+    ]);
+  };
+  let countStats = countStatsFor(snap);
+  // 依畫面狀態原地更新每一項、上方計數與頁首人數，不整頁重畫（design D6）
+  const repaint = () => {
+    const latest = savedSnap();
+    // 序號 → 最新快照裡的那一列
+    const rows = new Map(latest.pl.map((row) => [row[SNAP_PL.seq], row]));
     for (const item of items) {
-      if (item.button !== null) {
-        item.button.disabled = busy;
-      }
-      if (item.tagSave !== null) {
-        item.tagSave.disabled = busy;
+      const row = rows.get(item.seq);
+      if (row !== undefined) {
+        paintCheckinItem(item, row, opCheckin);
       }
     }
+    const fresh = countStatsFor(latest);
+    countStats.replaceWith(fresh);
+    countStats = fresh;
+    updateRosterCount(latest);
   };
+  // 整頁重畫前要留住的東西：搜尋字、號碼欄打了還沒存的字
+  const keep = () => {
+    const typed = new Map();
+    for (const item of items) {
+      const changed = item.tagInput !== null && item.tagInput.value !== item.startTag;
+      if (changed) {
+        typed.set(item.seq, item.tagInput.value);
+      }
+    }
+    return { query: search.value, drafts: typed };
+  };
+  opCheckin.view = { repaint: repaint, keep: keep };
+
   for (const item of items) {
     if (item.tagForm === null) {
       continue;
@@ -3064,58 +3366,37 @@ function checkinSection(token, name, snap, onChanged, kept) {
         rejectField(item.tagInput, item.error, MSG_TAG_NOT_POSITIVE);
         return;
       }
-      const seq = item.player[SNAP_PL.seq];
-      setBusy(true);
-      let result;
-      try {
-        result = await opCall(item.tagSave, item.error, 'setTag', [token, name, seq, parsed.tag]);
-      } finally {
-        setBusy(false);
-      }
+      // 只停用自己的「儲存」（callWithButton 負責）：別人的報到與號碼照常可以按（design D6）
+      const result = await opCall(item.tagSave, item.error, 'setTag', [token, name, item.seq, parsed.tag]);
       if (!result.ok) {
+        // callWithButton 已經把「儲存」打開；這個人的報到還沒存好時要再停用
+        item.tagSave.disabled = opCheckin.sending.has(item.seq) || opCheckin.waiting.has(item.seq);
         return;
       }
       let note = '號碼已清掉';
       if (parsed.tag !== null) {
         note = '號碼 #' + parsed.tag + ' 已存好';
       }
-      onChanged(result.data, { checkin: { query: search.value, seq: seq, note: note } });
-      // 整頁重畫過了，焦點放回同一個人的號碼欄
-      const again = document.getElementById('tag-' + seq);
-      if (again !== null) {
-        again.focus({ preventScroll: true });
-      }
+      // 整頁重畫，焦點放回同一個人的號碼欄
+      redrawKeepingCheckin(onChanged, result.data, { seq: item.seq, note: note, focusId: 'tag-' + item.seq });
     });
   }
   for (const item of items) {
     if (item.button === null) {
       continue;
     }
-    item.button.addEventListener('click', async () => {
-      const seq = item.player[SNAP_PL.seq];
-      const wasIn = item.player[SNAP_PL.checkedIn] === 1;
-      const tag = item.player[SNAP_PL.tag];
-      setBusy(true);
-      let result;
-      try {
-        result = await opCall(item.button, item.error, 'setCheckIn', [token, name, seq, !wasIn]);
-      } finally {
-        setBusy(false);
+    item.button.addEventListener('click', () => {
+      // 已存好的狀態要用最新快照的（成功一批後沒有整頁重畫，item.player 可能是舊的）
+      let row = savedSnap().pl.find((candidate) => candidate[SNAP_PL.seq] === item.seq);
+      if (row === undefined) {
+        row = item.player;
       }
-      if (!result.ok) {
-        return;
-      }
-      // 取消報到時伺服器會清掉號碼牌，在這個人底下講一聲
-      let note = '';
-      const tagCleared = wasIn && tag !== null;
-      if (tagCleared) {
-        note = '號碼 #' + tag + ' 已一起清掉';
-      }
-      onChanged(result.data, { checkin: { query: search.value, seq: seq, note: note } });
-      // 整頁重畫過了，焦點放回同一個人，鍵盤使用者不會被丟回頁首
-      const again = document.querySelector('.checkin-item[data-seq="' + seq + '"]');
-      if (again !== null) {
-        again.focus({ preventScroll: true });
+      opCheckin.waiting = queueTap(opCheckin, row[SNAP_PL.checkedIn] === 1, item.seq);
+      repaint();
+      // 沒有請求在路上就馬上送；有的話等它回來再一起送（design D6）
+      const canSend = opCheckin.sending.size === 0 && opCheckin.waiting.size > 0;
+      if (canSend) {
+        sendCheckins(token, name, onChanged);
       }
     });
   }
@@ -3128,11 +3409,6 @@ function checkinSection(token, name, snap, onChanged, kept) {
   if (locked) {
     lead = el('p', { className: 'hint phase-note' }, [icon('info'), checkinLockedText(snap)]);
   }
-  const countStats = stats([
-    ['正選已到', counts.regularIn + '／' + counts.regular],
-    ['候補已到', counts.reserveIn + '／' + counts.reserve],
-    ['現場新增', counts.walkin],
-  ]);
   // 頁名已經是「名單」，不再放自己的標題；區塊的名稱由分頁內容區的 aria-labelledby 負責
   return el('section', { className: 'checkin' }, [
     lead,
@@ -3142,6 +3418,117 @@ function checkinSection(token, name, snap, onChanged, kept) {
     list,
     empty,
   ]);
+}
+
+/**
+ * 頁首正在顯示「已報到 N 人」時，換成畫面狀態的人數（design D9）；沒在顯示（不在「名單」分頁）時不動。
+ *
+ * @param {{pl: Array}} savedSnap 已存好的最新快照
+ * @return {void}
+ * ⚠ 顯示或清空由 eventScreen 換分頁、整頁重畫時決定（paintHeadCount），這裡只換數字
+ */
+function updateRosterCount(savedSnap) {
+  const stamp = document.getElementById('op-head-stamp');
+  if (stamp.classList.contains('roster-count')) {
+    stamp.textContent = rosterCountText(savedSnap, opCheckin);
+  }
+}
+
+/**
+ * 整頁重畫賽程頁，報到名單的搜尋字、號碼欄打了還沒存的字與焦點照舊（design D6）。
+ *
+ * @param {function(object, object): void} onChanged 整頁重畫，例：eventScreen 裡的 show
+ * @param {{phase: string, snap: object}} data 要畫的資料，例：setCheckIns 回的 data
+ * @param {{seq: number, note: string, focusId: string}=} mark 要在某個人底下放的說明、重畫後焦點放哪個 id，
+ *   例：{seq: 12, note: '號碼 #7 已存好', focusId: 'tag-12'}；省略時焦點放回重畫前的元素
+ * @return {void}
+ * ⚠ 焦點靠 id 找回來（報到鈕 checkin-12、號碼欄 tag-12、搜尋框都有 id）；焦點在沒有 id 的元素上時重畫後會掉
+ */
+function redrawKeepingCheckin(onChanged, data, mark) {
+  // 重畫後要把焦點放回去的元素 id，例：'checkin-12'；焦點不在有 id 的元素上時是 ''
+  let focusId = '';
+  if (document.activeElement !== null) {
+    focusId = document.activeElement.id;
+  }
+  const kept = { query: '', seq: null, note: '', drafts: new Map() };
+  if (opCheckin.view !== null) {
+    Object.assign(kept, opCheckin.view.keep());
+  }
+  if (mark !== undefined) {
+    kept.seq = mark.seq;
+    kept.note = mark.note;
+    focusId = mark.focusId;
+  }
+  onChanged(data, { checkin: kept });
+  if (focusId === '') {
+    return;
+  }
+  const again = document.getElementById(focusId);
+  if (again !== null) {
+    again.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * 把 waiting 整包搬進 sending 送出（design D6）：成功後 waiting 還有就原地更新、接著送下一批；沒有了才整頁重畫一次。
+ *
+ * @param {string} token 登入時拿到的 token
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @param {function(object, object): void} onChanged 整頁重畫，例：eventScreen 裡的 show
+ * @return {Promise<void>}
+ * ⚠ 只能在 sending 是空的時呼叫：同一時間只有一個報到請求在路上，回應才不會蓋掉比較新的狀態
+ */
+async function sendCheckins(token, name, onChanged) {
+  // 送出時的 opRenderSeq：等回應期間被導走（renderOp 已經清空佇列）就丟掉回應
+  const seq = opRenderSeq;
+  opCheckin.sending = opCheckin.waiting;
+  opCheckin.waiting = new Map();
+  // 這一批的 [序號, 目標狀態]，例：[[12, true], [3, false]]
+  const changes = Array.from(opCheckin.sending);
+  const result = await withLoadingBar(callApi('setCheckIns', [token, name, changes]));
+  if (seq !== opRenderSeq) {
+    return;
+  }
+  if (!result.ok) {
+    checkinFailed(name, onChanged, result);
+    return;
+  }
+  refreshEventCache(name, result.data);
+  opCheckin.sending = new Map();
+  if (opCheckin.waiting.size > 0) {
+    // 送出期間又點了別人：剛存好的這批原地換成存好的樣子，接著送下一批；不整頁重畫，正在點的那一下才不會落空
+    opCheckin.view.repaint();
+    sendCheckins(token, name, onChanged);
+    return;
+  }
+  checkinStatus('');
+  redrawKeepingCheckin(onChanged, result.data);
+}
+
+/**
+ * 報到請求失敗（design D6）：這一批與還在等的人全部退回已存好的狀態，在狀態區列出沒存到的人；登入失效、賽程不存在、沒有權限照全站的處理。
+ *
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @param {function(object, object): void} onChanged 整頁重畫，例：eventScreen 裡的 show
+ * @param {{ok: boolean, error: string, code: string}} result setCheckIns 的回應，例：{ok: false, data: null, error: '連線失敗，請再按一次', code: 'network'}
+ * @return {void}
+ */
+function checkinFailed(name, onChanged, result) {
+  // 已存好的資料：失敗的請求一格都沒寫，畫面退回這一份
+  const saved = opEventCache.data;
+  const lost = unsavedCheckinNames(saved.snap, opCheckin);
+  opCheckin.sending = new Map();
+  opCheckin.waiting = new Map();
+  const left = handleSessionCode(result) || leaveIfGone(result, name) || leaveNoAccess(result, name);
+  if (left) {
+    return;
+  }
+  redrawKeepingCheckin(onChanged, saved);
+  if (lost.length === 0) {
+    checkinStatus('');
+    return;
+  }
+  checkinStatus(lost.length + ' 人沒存到：' + lost.join('、') + '（' + result.error + '），請再點一次');
 }
 
 // ----- 號碼牌 -----
@@ -3351,12 +3738,12 @@ function tagTableScreen(token, name) {
     box.replaceChildren(tagTableBody(data.snap));
     refresh.disabled = false;
   };
-  // 賽程被別人刪掉了：回清單並說明
-  const gone = (result) => leaveIfGone(result, name);
+  // 賽程被別人刪掉、或這個帳號沒有權限：回清單並說明
+  const gone = (result) => leaveIfGone(result, name) || leaveNoAccess(result, name);
   // 建這個畫面時的 opRenderSeq：重新整理的回應晚到、畫面已經換掉時用來丟掉回應（N4，照抄對戰表）
   const seq = opRenderSeq;
   refresh.addEventListener('click', async () => {
-    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
+    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
     if (seq !== opRenderSeq) {
       return;
     }
@@ -3795,6 +4182,7 @@ function round1Section(token, name, snap, onChanged) {
     }
     if (!result.ok) {
       leaveIfGone(result, name);
+      leaveNoAccess(result, name);
       return;
     }
     onChanged(result.data, { round: roundDoneText(roundView(result.data.snap, 1)) });
@@ -3893,12 +4281,17 @@ function finalRankingOf(snap) {
  * @param {string} title 按鈕上的標題，例：'加打季軍戰'
  * @param {string} offText 關著時的說明，例：'關：只打決賽'
  * @param {string} onText 打開時的說明，例：'開：第 1 場季軍戰、第 2 場決賽'
+ * @param {boolean=} startOn 一開始是不是打開，例：true（「分享」畫面裡已分享的人）；省略是關著
  * @return {{node: HTMLElement, checked: function(): boolean}} node 放進表單；checked() 回現在是不是打開
  * ⚠ 底下是原生 checkbox（btn-check 只是藏起來），空白鍵與讀螢幕軟體照常可用；checkbox 後面一定要緊接它的 label
  */
-function toggleChoice(id, title, offText, onText) {
+function toggleChoice(id, title, offText, onText, startOn) {
   const box = el('input', { id: id, className: 'btn-check', type: 'checkbox', autocomplete: 'off' });
   const detail = el('span', { className: 'choice-detail', text: offText });
+  if (startOn === true) {
+    box.checked = true;
+    detail.textContent = onText;
+  }
   const label = el('label', { className: 'btn choice-btn', htmlFor: id }, [el('span', { className: 'choice-title', text: title }), detail]);
   box.addEventListener('change', () => {
     if (box.checked) {
@@ -3988,6 +4381,7 @@ function nextRoundSection(token, name, snap, onChanged) {
     }
     if (!result.ok) {
       leaveIfGone(result, name);
+      leaveNoAccess(result, name);
       return;
     }
     onChanged(result.data, { round: roundDoneText(roundView(result.data.snap, next)) });
@@ -4100,6 +4494,7 @@ function undoSection(token, name, snap, onChanged) {
     }
     if (!result.ok) {
       leaveIfGone(result, name);
+      leaveNoAccess(result, name);
       return;
     }
     onChanged(result.data, { round: undoneText(round) });
@@ -4322,6 +4717,7 @@ function qrSection(token, name, snap, onChanged, doneText) {
     }
     if (!result.ok) {
       leaveIfGone(result, name);
+      leaveNoAccess(result, name);
       return;
     }
     onChanged(result.data, { refQr: '已換成新的裁判 QR，舊的已經失效：已經打開舊網址的裁判要重新掃這一張' });
@@ -4855,8 +5251,8 @@ function boardScreen(token, name) {
     stamp.textContent = '每 15 秒自動更新，最後更新 ' + clockText(updatedAt);
     schedule();
   };
-  // 賽程被別人刪掉了：回清單並說明
-  const gone = (result) => leaveIfGone(result, name);
+  // 賽程被別人刪掉、或這個帳號沒有權限：回清單並說明
+  const gone = (result) => leaveIfGone(result, name) || leaveNoAccess(result, name);
   const poll = async () => {
     timer = null;
     const skip = seq !== opRenderSeq || polling || document.hidden;
@@ -4896,7 +5292,7 @@ function boardScreen(token, name) {
   document.addEventListener('visibilitychange', onVisibility);
 
   refresh.addEventListener('click', async () => {
-    const result = await withLoadingBar(opCall(refresh, refreshError, 'getEvent', [token, name]));
+    const result = await opCall(refresh, refreshError, 'getEvent', [token, name]);
     if (seq !== opRenderSeq) {
       return;
     }
@@ -5349,6 +5745,90 @@ function eventSettings(token, name, data, onSaved) {
 }
 
 /**
+ * 「分享」存好後帶回賽程頁的提示（event-sharing spec）。
+ *
+ * @param {string[]} ids 存好的分享名單，例：['amy', 'bob']
+ * @return {string} 例：'已分享給 amy、bob'；空的時候是 '已取消分享，只剩建立者和 admin 能開'
+ */
+function sharedText(ids) {
+  if (ids.length === 0) {
+    return '已取消分享，只剩建立者和 admin 能開';
+  }
+  return '已分享給 ' + ids.join('、');
+}
+
+/**
+ * 「分享」的表單：每個可以分享的操作者一顆開關，按「儲存」一次送出整份名單。
+ *
+ * @param {string} token 建立者或 admin 的 token
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @param {{snap: {ev: Array}}} data 已經拿到的賽程資料；目前分享給誰讀 snap.ev[SNAP_EV.shares]，例：['amy']
+ * @param {string[]} ids 可以分享的操作者（listShareTargets 回的），例：['amy', 'dan']
+ * @param {function(object, object): void} onSaved 儲存成功時呼叫，參數是新的賽程資料與 {shared: 提示}，例：eventSubScreen 裡的 finish
+ * @return {HTMLElement} 沒有人可以分享時只有一行說明；其他時候是表單外框
+ * ⚠ 送出的是畫面上打開的人：已經被停用、不在 ids 裡的舊名單成員，存一次就會被拿掉
+ */
+function shareForm(token, name, data, ids, onSaved) {
+  if (ids.length === 0) {
+    return el('p', { className: 'hint phase-note', role: 'status' }, [icon('info'), '目前沒有其他已啟用的操作者可以分享']);
+  }
+  const current = data.snap.ev[SNAP_EV.shares];
+  // 每個操作者的帳號與他的開關，順序照 ids
+  const choices = ids.map((id, i) => ({ id: id, toggle: toggleChoice('share-' + i, id, '未分享', '已分享', current.includes(id)) }));
+  const error = el('p', { className: 'form-error', 'aria-live': 'polite' });
+  const save = button('儲存', { look: 'primary', icon: 'check', submit: true });
+  const hint = el('p', { className: 'form-text hint', text: '點選要分享的操作者，再按「儲存」。被分享的人可以操作這個賽程，但不能刪除與分享。' });
+  const form = el('form', { className: 'form' }, [hint].concat(choices.map((c) => c.toggle.node), [save, error]));
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const chosen = choices.filter((c) => c.toggle.checked()).map((c) => c.id);
+    // 送出時的 opRenderSeq
+    const screenSeq = opRenderSeq;
+    const result = await opCall(save, error, 'setShares', [token, name, chosen]);
+    // 等回應時換了畫面：畫面不動；成功的話只更新已經拿到的資料（同賽程設定）
+    if (screenSeq !== opRenderSeq) {
+      if (result.ok) {
+        refreshEventCache(name, result.data);
+      }
+      return;
+    }
+    if (!result.ok) {
+      leaveIfGone(result, name);
+      leaveNoAccess(result, name);
+      return;
+    }
+    onSaved(result.data, { shared: sharedText(chosen) });
+  });
+  return noteCard([form]);
+}
+
+/**
+ * 「分享」獨立畫面：向 GAS 讀可以分享的操作者，目前分享給誰用已經拿到的資料（event-sharing spec、design D4）。
+ *
+ * @param {string} token 建立者或 admin 的 token
+ * @param {string} name 賽程名稱，例：'2026 春季賽'
+ * @param {{snap: {ev: Array}}} data 已經拿到的賽程資料，例：{phase: 'checkin', snap: {ev: […]}, manage: true}
+ * @param {function(object, object): void} onSaved 儲存成功時呼叫，例：eventSubScreen 裡的 finish
+ * @return {HTMLElement} <section class="event-share">
+ * ⚠ 只有建立者與 admin 會走到這裡（subBlocked 先擋）；沒按「儲存」就離開等於沒改
+ */
+function shareSection(token, name, data, onSaved) {
+  const body = el('div', { className: 'share-body' });
+  loadBlock(body, {
+    action: 'listShareTargets',
+    args: [token, name],
+    what: '可以分享的操作者',
+    skeleton: el('div', { className: 'skeleton skeleton-block', 'aria-hidden': 'true' }),
+    render: (reply) => body.replaceChildren(shareForm(token, name, data, reply.ids, onSaved)),
+    onFailure: (result) => leaveIfGone(result, name) || leaveNoAccess(result, name),
+  });
+  return el('section', { className: 'event-share', 'aria-labelledby': 'share-title' }, [
+    el('h3', { id: 'share-title', className: 'section-title', text: '分享' }),
+    body,
+  ]);
+}
+
+/**
  * 刪除賽程前要讓使用者看到的筆數：名單人數、對戰場數、已有結果的場數（event-management spec）。
  *
  * @param {{pl: Array, mt: Array}} snap 快照，例：{pl: [[1, '王小明', '0912345678', '匯入', 1, null]], mt: [[1, 1, 1, 1, 2, 1, 4, 2, 0, 1765843201000]], …}
@@ -5390,6 +5870,7 @@ function deleteEventSection(token, name, snap, onChanged, open) {
       }
       if (!result.ok) {
         leaveIfGone(result, name);
+        leaveNoAccess(result, name);
         return;
       }
       onChanged(result.data, { deleting: true });
@@ -5434,6 +5915,7 @@ function deleteEventSection(token, name, snap, onChanged, open) {
     }
     if (!result.ok) {
       leaveIfGone(result, name);
+      leaveNoAccess(result, name);
       return;
     }
     // 是不是從這個賽程的賽程頁點進來的：是的話上一筆瀏覽紀錄就是那個賽程頁
@@ -6329,7 +6811,7 @@ function refScreen(name, code) {
   document.addEventListener('visibilitychange', onVisibility);
 
   refresh.addEventListener('click', async () => {
-    const result = await withLoadingBar(callWithButton(refresh, refreshError, 'pollReferee', [name, code, rev]));
+    const result = await callWithButton(refresh, refreshError, 'pollReferee', [name, code, rev]);
     if (stopped) {
       return;
     }
@@ -7110,7 +7592,7 @@ function playerScreen(name, urlTag) {
 
   // 按了立刻更新一次，apply 會從這次重新計時下一次自動更新
   refresh.addEventListener('click', async () => {
-    const result = await withLoadingBar(callWithButton(refresh, refreshError, 'pollPlayer', [name, rev]));
+    const result = await callWithButton(refresh, refreshError, 'pollPlayer', [name, rev]);
     if (gone) {
       return;
     }

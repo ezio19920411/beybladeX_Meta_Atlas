@@ -658,7 +658,7 @@ body {
   overflow: visible;
 }
 
-/* 頁首：靛藍小方塊（內含圖示）＋站名 */
+/* 頁首：只有頁名文字（不放圖示，圖示只在底部分頁鈕上） */
 .page-title {
   display: flex;
   align-items: center;
@@ -667,18 +667,6 @@ body {
   font-size: var(--t-lg);
   font-weight: 700;
   line-height: 1.3;
-}
-
-.brand-mark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--tap); /* 跟右上角的選色鈕一樣大，頁首左右對稱 */
-  height: var(--tap);
-  font-size: var(--t-lg);
-  color: var(--on-primary);
-  background: var(--primary);
-  border-radius: 999px; /* 照圖五：頁首左右兩顆都是圓形、沒有陰影 */
 }
 
 .screen-title {
@@ -3780,11 +3768,6 @@ button.checkin-item[aria-pressed="true"]:active:not(:disabled) {
   background: var(--primary-active);
 }
 
-/* 送出中整份名單停用：只有一瞬間，不淡掉，游標顯示處理中 */
-button.checkin-item:disabled {
-  cursor: progress;
-}
-
 /* 勾記：沒報到是空心圓，報到是白底靛藍勾 */
 .checkin-mark {
   display: grid;
@@ -3799,21 +3782,6 @@ button.checkin-item[aria-pressed="true"] .checkin-mark {
   color: var(--primary);
   background: var(--card);
   border-color: var(--card);
-}
-
-/* 送出中的那一項：勾記換成轉圈 */
-.checkin-item[aria-busy="true"] .checkin-mark .icon {
-  display: none;
-}
-
-.checkin-item[aria-busy="true"] .checkin-mark::before {
-  content: "";
-  width: 1em;
-  height: 1em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 800ms linear infinite;
 }
 
 .checkin-main {
@@ -3906,10 +3874,6 @@ div.checkin-item[data-checked="true"] .badge {
 /* 減少動態：處理中的圓圈不轉，改成跟讀取條一樣一亮一暗，還看得出正在處理 */
 @media (prefers-reduced-motion: reduce) {
   .btn[aria-busy="true"]::before {
-    animation: loading-pulse 1.2s ease-in-out infinite;
-  }
-
-  .checkin-item[aria-busy="true"] .checkin-mark::before {
     animation: loading-pulse 1.2s ease-in-out infinite;
   }
 
