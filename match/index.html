@@ -22,8 +22,8 @@
   <!-- 三種畫面都在這個檔案，app.js 依網址參數 v 只顯示其中一個（design D1） -->
   <main class="page">
     <section id="view-op" class="view" data-view="op" hidden>
-      <!-- 頁首（design D6）：左格（賽程清單是頭像鈕、其他畫面是返回鈕、登入與強制改密碼是空的）｜置中的頁名｜右格（換主色鈕，賽程頁再加目錄鈕）；
-           第二列是號碼對照表、對戰表的賽程名稱與對戰表的最後更新時間。四個位置都由 app.js 的 renderOp 依網址重設；捲動時黏在最上面 -->
+      <!-- 頁首（design D6）：左格（賽程清單、賽程頁、建立賽程、帳號管理、改密碼、更換大頭貼是頭像鈕；回賽程頁的畫面與註冊是返回鈕；登入與強制改密碼是空的）｜置中的頁名｜右格（換主色鈕，賽程頁再加目錄鈕）；
+           第二列是賽程名稱（靠左）與右邊的小字（名單的已報到人數、對戰表的最後更新時間）。四個位置都由 app.js 的 renderOp 依網址重設；捲動時黏在最上面 -->
       <div id="op-head" class="page-head op-head">
         <div id="op-head-left" class="op-head-left"></div>
         <h1 id="op-head-title" class="page-title op-head-title" tabindex="-1">賽事配對</h1>
