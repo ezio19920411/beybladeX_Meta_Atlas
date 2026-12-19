@@ -975,15 +975,10 @@ body {
   margin-bottom: var(--s4);
 }
 
-.phase-body + .toolbar {
-  margin-top: var(--s4);
-  margin-bottom: 0;
-}
-
 /*
  * 手機版底部列（寬度小於 768px）：動作鈕固定在螢幕最下面、整條平分（design D7：返回鈕在頁首左格，不在這裡），像 App 的分頁列。
- * 3 顆跳轉＋重新整理各 25%、4 顆跳轉＋重新整理各 20%、只有重新整理時整條；整條的白底與上框線由 .has-app-bar::after 畫。
- * 裁判頁、參賽者頁左邊另有分頁列，動作鈕的寬度由後面的 .has-tabs 規則改掉。電腦版不受影響：動作鈕留在內容底下。
+ * 只有重新整理時整條；整條的白底與上框線由 .has-app-bar::after 畫。
+ * 裁判頁、參賽者頁、操作者賽程頁左邊另有分頁列，動作鈕的寬度由後面的 .has-tabs 規則改掉。電腦版不受影響：動作鈕留在內容底下。
  */
 @media (max-width: 47.98rem) {
   .has-app-bar {
@@ -1671,13 +1666,6 @@ a.event-item:active {
 
 .fold-menu-empty {
   margin: var(--s2);
-}
-
-/* 手機版：底部列已經有的那幾項不重複列；電腦版沒有底部列，才列出來 */
-@media (max-width: 47.98rem) {
-  .fold-menu-list > .is-on-bar {
-    display: none;
-  }
 }
 
 /* 一個可摺疊區塊：區塊之間用細線隔開；從目錄捲過去時，讓出上方黏住的目錄列 */
@@ -2465,7 +2453,7 @@ fieldset.field {
 
 /*
  * 手機版：分頁排在底部列左邊，最右邊一格是「重新整理」，每格一樣寬。
- * --app-bar-cell 是一格的寬度：2 個分頁＋重新整理是三等分，3 個分頁＋重新整理是四等分。
+ * --app-bar-cell 是一格的寬度：2 個分頁＋重新整理是三等分，3 個分頁＋重新整理是四等分，4 個分頁＋重新整理是五等分（操作者賽程頁）。
  */
 @media (max-width: 47.98rem) {
   .has-tabs-2 {
@@ -2474,6 +2462,10 @@ fieldset.field {
 
   .has-tabs-3 {
     --app-bar-cell: 25%;
+  }
+
+  .has-tabs-4 {
+    --app-bar-cell: 20%;
   }
 
   .has-app-bar > .app-tabs {
@@ -2550,39 +2542,72 @@ fieldset.field {
   }
 }
 
-/* ===== 賽程頁底部列的跳轉按鈕（design D16） ===== */
+/* ===== 操作者賽程頁的分頁與獨立畫面（event-page-tabs） ===== */
 
-/* 電腦版沒有底部列（「重新整理」在內容底下），跳轉按鈕不顯示，改用標題列右邊的「目錄」 */
-.jump-set {
+/* 電腦版的「重新整理」在內容底下，跟上面的內容留一段距離；手機版它固定在底部列，這段距離不影響 */
+.ev-screen > .app-bar-actions {
+  margin-top: var(--s6);
+  margin-bottom: 0;
+}
+
+/* 手機版五等分（4 個分頁＋重新整理）時一格比較窄，「重新整理」不折行 */
+@media (max-width: 47.98rem) {
+  .has-tabs-4 > .app-bar-actions .btn {
+    white-space: nowrap;
+  }
+}
+
+/* 「名單」最上面的「現場新增」：手機佔滿一行好按，寬螢幕照文字長度 */
+.roster-actions {
+  margin: 0 0 var(--s4);
+}
+
+.roster-actions .btn {
+  width: 100%;
+}
+
+@media (min-width: 36rem) {
+  .roster-actions .btn {
+    width: auto;
+  }
+}
+
+/* 名單是空的時候只有「匯入名單」「現場新增」兩顆大按鈕：一行一顆、整塊好按，不拉太寬 */
+.roster-empty-actions {
+  display: grid;
+  gap: var(--s3);
+  max-width: 28rem;
+}
+
+.roster-empty-actions .btn {
+  justify-content: center;
+  min-height: 4.5rem;
+  font-size: var(--t-lg);
+}
+
+/* 「對戰」的「產生第 N 輪」「投影對戰表」：等寬一排，不拉太寬，跟底下的對戰表隔一段 */
+.bracket-actions {
+  max-width: 28rem;
+  margin: 0 0 var(--s5);
+}
+
+/* 獨立畫面：區塊自己的標題跟頁名重複，藏起來（讀螢幕軟體照樣用它當區塊名稱）；區塊在最上面，不用再跟上面隔一段 */
+.event-sub > section > .section-title:first-child {
   display: none;
 }
 
-/* 跳轉到「最終排名」時，跟摺疊區塊一樣讓出上方黏住的標題列 */
-#ranking-title {
-  scroll-margin-top: 4.5rem;
+.event-sub > section {
+  margin-top: 0;
 }
 
-/*
- * 手機版：跳轉按鈕 3～4 顆｜重新整理，跟整條底部列一樣寬、每格一樣寬（3 顆各 25%、4 顆各 20%，design D7）。
- * 跳轉按鈕和「重新整理」排在同一條工具列裡，等寬由 .app-bar-actions 的網格負責
- */
-@media (max-width: 47.98rem) {
-  .jump-set {
-    display: contents;
-  }
+.event-sub > .event-delete {
+  padding-top: 0;
+  border-top: 0;
+}
 
-  /* 四、五等分時一格比較窄，字不折行 */
-  .has-jumps > .app-bar-actions .btn {
-    white-space: nowrap;
-  }
-
-  /* 觸控螢幕點完 :hover 會黏住、字變深；跳轉按鈕不是分頁，不能看起來像選中 */
-  @media (hover: none) {
-    /* 跟上面 .app-bar-actions .btn 同權重、寫在後面才蓋得過 */
-    .app-bar-actions .jump-btn {
-      --bs-btn-hover-color: var(--ink-2);
-    }
-  }
+/* 這個階段不能做的獨立畫面：原因底下的「回賽程頁」不拉太寬 */
+.sub-blocked > .btn-row {
+  max-width: 28rem;
 }
 
 /* ===== 區塊（參賽者頁、裁判頁的分頁內容，參考使用者給的第五張範例） ===== */
