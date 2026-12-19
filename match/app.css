@@ -3878,13 +3878,14 @@ div.checkin-item[data-checked="true"] .badge {
   border-radius: var(--radius-lg);
 }
 
+/* 減少動態：處理中的圓圈不轉，改成跟讀取條一樣一亮一暗，還看得出正在處理 */
 @media (prefers-reduced-motion: reduce) {
   .btn[aria-busy="true"]::before {
-    animation: none;
+    animation: loading-pulse 1.2s ease-in-out infinite;
   }
 
   .checkin-item[aria-busy="true"] .checkin-mark::before {
-    animation: none;
+    animation: loading-pulse 1.2s ease-in-out infinite;
   }
 
   a.event-item:hover {
