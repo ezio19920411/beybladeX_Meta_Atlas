@@ -924,6 +924,9 @@ let opMustChange = false;
 /** 畫面的流水號，每畫一次加 1；非同步讀取回來時比對，畫面已經換掉就不寫進去。 */
 let opRenderSeq = 0;
 
+/** 這個分頁目前畫面用的 token（renderOp 從瀏覽器讀到的）；例：'1765886400000.0.1765843200000.victor.9f86…'。別的分頁改密碼換了 token 時，用來分辨失效的是不是這一張。 */
+let opToken = null;
+
 /**
  * 操作者頁啟動：上一頁／下一頁時重畫，然後畫出目前網址的畫面。
  *
@@ -1258,6 +1261,7 @@ function renderOp(moveFocus) {
   // 選單的按鈕等一下會被換掉，先收起來，免得 headPopOpen 指著已經不在畫面上的按鈕
   closeHeadPop();
   const token = storageGet('token');
+  opToken = token;
   const loggedIn = token !== null && token !== '';
   if (!loggedIn) {
     opMustChange = false;
@@ -1391,9 +1395,18 @@ function takeNotice() {
  *
  * @param {{ok: boolean, error: string, code: string}} result callApi 的結果，例：{ok: false, error: '登入已失效，請重新登入', code: 'login'}
  * @return {boolean} 已經換掉畫面時回 true，呼叫端就不用再顯示錯誤
+ * ⚠ 瀏覽器裡的 token 已經被別的分頁換掉時不刪它，改用它重畫（D15）：同一個瀏覽器的分頁共用一張 token
  */
 function handleSessionCode(result) {
   if (result.code === CODE_LOGIN) {
+    // 別的分頁改了密碼或重新登入：失效的是這個畫面手上的舊 token，瀏覽器裡的新 token 還能用
+    const stored = storageGet('token');
+    const hasStored = stored !== null && stored !== '';
+    const replacedByOtherTab = hasStored && stored !== opToken;
+    if (replacedByOtherTab) {
+      renderOp(true);
+      return true;
+    }
     storageRemove('token');
     opNotice = { text: result.error, isError: true };
     renderOp(true);
@@ -1415,10 +1428,14 @@ function handleSessionCode(result) {
  * @param {string} action 例：'setAccountStatus'
  * @param {Array} args 例：[token, 'amy', '已啟用']
  * @return {Promise<{ok: boolean, data: *, error: string, code: string}>} callApi 的結果
+ * ⚠ 回應回來時畫面已經換掉，就不處理要重新登入／先改密碼（D15，同 loadBlock）；呼叫端自己再比對 opRenderSeq 丟掉結果
  */
 async function opCall(button, errorBox, action, args) {
+  // 送出時的 opRenderSeq
+  const seq = opRenderSeq;
   const result = await callWithButton(button, errorBox, action, args);
-  if (!result.ok) {
+  const sameScreen = seq === opRenderSeq;
+  if (!result.ok && sameScreen) {
     handleSessionCode(result);
   }
   return result;
