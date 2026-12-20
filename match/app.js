@@ -796,12 +796,11 @@ function watchHeadPop() {
 /**
  * 6 個主色按鈕，依目前畫面上的主色標出選中的那個；點了馬上換色、記在這台瀏覽器（design D11）。
  *
- * @param {function({key: string, label: string}): void=} onPick 選填；換色後呼叫，參數是選中的那一項，
- *   例：{key: 'wine', label: '酒紅'}；目錄用它把「主色」那一行的名稱換掉
- * @return {Array<HTMLButtonElement>} 6 顆按鈕，順序同 ACCENTS；選中的那顆 aria-pressed="true"、圓點裡打勾
+ * @return {Array<HTMLButtonElement>} 6 顆按鈕，順序同 ACCENTS；選中的那顆 aria-pressed="true"、圓點裡打勾；
+ *   顏色名稱在 span.accent-name 裡，例：'酒紅'（目錄用 CSS 把它藏起來，只留給讀螢幕軟體）
  * ⚠ 點了不收起選單；頁首主色選單與「目錄」每次打開都要重建一組，兩邊才不會各留一份過期的選中狀態
  */
-function accentOptions(onPick) {
+function accentOptions() {
   // 目前畫面上的主色：讀 <html data-accent>，localStorage 寫不進去時也跟畫面一致
   const current = document.documentElement.getAttribute('data-accent');
   const options = ACCENTS.map((accent) => {
@@ -809,34 +808,18 @@ function accentOptions(onPick) {
     const mark = icon('check');
     mark.classList.add('accent-check');
     const swatch = el('span', { className: 'accent-swatch', 'data-accent': accent.key, 'aria-hidden': 'true' }, [mark]);
-    const option = el('button', { className: 'btn accent-option', type: 'button', 'aria-pressed': String(accent.key === current) }, [swatch, accent.label]);
+    const name = el('span', { className: 'accent-name', text: accent.label });
+    const option = el('button', { className: 'btn accent-option', type: 'button', 'aria-pressed': String(accent.key === current) }, [swatch, name]);
     option.addEventListener('click', () => {
       for (const other of options) {
         other.setAttribute('aria-pressed', String(other === option));
       }
       applyAccent(accent.key);
       storageSet('accent', accent.key);
-      if (onPick !== undefined) {
-        onPick(accent);
-      }
     });
     return option;
   });
   return options;
-}
-
-/**
- * 目前畫面上主色的名稱。
- *
- * @return {string} 例：'墨綠'；<html data-accent> 不在 ACCENTS 裡時回第一個的名稱
- */
-function currentAccentLabel() {
-  const current = document.documentElement.getAttribute('data-accent');
-  const found = ACCENTS.find((accent) => accent.key === current);
-  if (found === undefined) {
-    return ACCENTS[0].label;
-  }
-  return found.label;
 }
 
 /**
@@ -3239,15 +3222,14 @@ function foldNav(openSub) {
 }
 
 /**
- * 「目錄」最下面的「主色」：一行跟目錄項目同樣式的按鈕，右邊寫目前的主色；點了在下面展開或收起 6 個色塊（design D11）。
+ * 「目錄」最下面的「主色」：一行跟目錄項目同樣式的按鈕，右邊是箭頭；點了在下面展開或收起 6 個圓點（design D11）。
  *
  * @return {HTMLDivElement} div.fold-menu-accent（上緣分隔線），裡面是那一行與色塊；色塊一開始是收起的
  * ⚠ 點這一行與點色塊都不收起目錄；色塊回到收起靠目錄每次打開都重建這一段
+ * ⚠ 色塊不可以把目錄撐寬：寬度由 app.css 的 .fold-menu-accent-grid（width: 0; min-width: 100%）負責
  */
 function foldMenuAccent() {
   const gridId = 'fold-menu-accent-grid';
-  // 這一行右邊的主色名稱，例：'墨綠'；在色塊換色後由 onPick 換字
-  const name = el('span', { className: 'fold-menu-accent-name', text: currentAccentLabel() });
   const chevron = icon('chevron-down');
   chevron.classList.add('fold-menu-chevron');
   const row = el('button', {
@@ -3255,12 +3237,13 @@ function foldMenuAccent() {
   }, [
     el('span', { className: 'fold-menu-icon' }, [icon('palette')]),
     el('span', { className: 'fold-menu-text' }, [el('span', { className: 'fold-menu-title', text: '主色' })]),
-    name,
     chevron,
   ]);
-  const options = accentOptions((accent) => {
-    name.textContent = accent.label;
-  });
+  const options = accentOptions();
+  // 目錄裡只看得到圓點，滑鼠停留時用 title 顯示顏色名稱
+  for (const option of options) {
+    option.title = option.querySelector('.accent-name').textContent;
+  }
   const grid = el('div', { id: gridId, className: 'fold-menu-accent-grid', role: 'group', 'aria-label': '主色', hidden: true }, options);
   row.addEventListener('click', () => {
     grid.hidden = !grid.hidden;
