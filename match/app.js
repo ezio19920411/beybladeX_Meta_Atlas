@@ -986,7 +986,7 @@ const TOURS = {
 /** 露出的區塊比目標四邊各外擴幾 px。 */
 const TOUR_HOLE_PAD = 6;
 
-/** 說明框離畫面邊緣至少幾 px（跟 app.css 的 .tour-box 寬度 100vw - 32px 一致）。 */
+/** 說明框離畫面邊緣至少幾 px（跟 app.css 的 .tour-box 寬度與高度上限 100% - 32px 一致）。 */
 const TOUR_EDGE = 16;
 
 /** 說明框離露出的區塊幾 px。 */
@@ -1161,6 +1161,8 @@ function startTour(id, ctx, opener) {
   }
   closeHeadPop();
   markTourSeen(id);
+  // 每一步的目標都在頁面頂端附近或固定在畫面上，先捲回頂端；結束後不捲回原位（design D18 C1）
+  scrollWithoutAnimation(() => window.scrollTo(0, 0));
   const ui = tourParts();
   // 導覽前選中的分頁，關掉時切回來（design D5）
   let fromTab = null;
@@ -1209,10 +1211,62 @@ function showTourStep(index) {
   ui.next.textContent = index === lastIndex ? '完成' : '下一步';
   const target = document.querySelector(step.target);
   if (target !== null && inPageFlow(target)) {
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    scrollWithoutAnimation(() => {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      revealBelowStickyHead(target);
+    });
   }
   tour.placed = '';
   placeTour();
+}
+
+/**
+ * 不帶動畫地捲動頁面：捲完當下位置就到，導覽接著量的才是捲完的位置（design D3、D18 C1）。
+ *
+ * @param {function(): void} scroll 捲動的動作，例：() => window.scrollTo(0, 0)
+ * @return {void}
+ * ⚠ Bootstrap 在 :root 設了 scroll-behavior: smooth，不擋的話捲動是動畫，量到的是捲到一半的位置
+ * ⚠ 改成 auto 後一定要先讀一次 computed style，否則 scrollTo(0, 0) 照樣是動畫
+ */
+function scrollWithoutAnimation(scroll) {
+  const root = document.documentElement;
+  // html 原本的 inline scroll-behavior；沒有設過是 ''
+  const before = root.style.getPropertyValue('scroll-behavior');
+  root.style.setProperty('scroll-behavior', 'auto');
+  // 讀一次讓瀏覽器馬上套用 auto：Chromium 的 scrollTo(0, 0) 不會先更新樣式，不讀的話還是照舊的 smooth 捲
+  getComputedStyle(root).scrollBehavior;
+  try {
+    scroll();
+  } finally {
+    if (before === '') {
+      root.style.removeProperty('scroll-behavior');
+    } else {
+      root.style.setProperty('scroll-behavior', before);
+    }
+  }
+}
+
+/**
+ * 目標被黏在頂端的頁首蓋到時，把頁面往上捲回差的距離，讓露出的區塊整塊在頁首下面（design D18 C1）。
+ *
+ * @param {Element} target 流內的目標，例：「建立賽程」鈕、寬螢幕的 #ev-tab-roster
+ * @return {void}
+ * ⚠ scrollIntoView 的 nearest 會把畫面上方外面的目標捲到視窗最上緣，剛好在操作者的黏住頁首底下
+ */
+function revealBelowStickyHead(target) {
+  const head = document.querySelector('.view:not([hidden]) .page-head');
+  if (head === null) {
+    return;
+  }
+  if (getComputedStyle(head).position !== 'sticky') {
+    return;
+  }
+  const headBottom = head.getBoundingClientRect().bottom;
+  const holeTop = target.getBoundingClientRect().top - TOUR_HOLE_PAD;
+  if (holeTop >= headBottom) {
+    return;
+  }
+  window.scrollBy(0, holeTop - headBottom);
 }
 
 /**
@@ -1316,6 +1370,22 @@ function closeTour(restoreTab) {
   tourOpen.restoreTab = restoreTab;
   tourParts().dialog.close();
   finishTour();
+}
+
+/**
+ * 這個畫面的導覽開著時，把導覽結束後要切回的分頁改成 key（design D18 C3）。
+ *
+ * @param {{select: function(string): void, tabPrefix: string}} ctx 畫面的分頁，例：賽程頁的 tourCtx（{select: tourSelect, tabPrefix: 'ev-tab'}）
+ * @param {string} key 導覽結束後要切到的分頁，例：'register'
+ * @return {boolean} 改好了是 true；沒有導覽開著、或開著的是別的畫面的導覽時 false，呼叫端要自己切分頁
+ */
+function setTourReturnTab(ctx, key) {
+  const ownTour = tourOpen !== null && tourOpen.ctx === ctx;
+  if (!ownTour) {
+    return false;
+  }
+  tourOpen.fromTab = key;
+  return true;
 }
 
 /**
@@ -2602,6 +2672,8 @@ function eventScreen(token, name) {
   let firstLoading = false;
   // 使用者在第一次讀取期間自己點過分頁：資料回來時不換成預設分頁
   let pickedWhileLoading = false;
+  // 導覽正在切分頁：這次切換不算使用者點的（design D18 C3）
+  let tourPicking = false;
   // 頁首右邊的「已報到 N 人」：停在「名單」分頁、而且名單不是空的時顯示，其他時候清空（design D9）；tabBar 一建好就會呼叫，要寫在它前面
   const paintHeadCount = () => {
     const cacheIsHere = opEventCache !== null && opEventCache.name === name;
@@ -2620,7 +2692,7 @@ function eventScreen(token, name) {
     { key: 'qr', label: 'QR', picture: icon('qr-code') },
   ], 'op-head-title', (key) => {
     currentTab = key;
-    if (firstLoading) {
+    if (firstLoading && !tourPicking) {
       pickedWhileLoading = true;
     }
     paintHeadCount();
@@ -2632,8 +2704,16 @@ function eventScreen(token, name) {
   };
   const nav = foldNav(openSub);
   const panels = tabs.panels;
-  // 導覽切分頁用的分頁列（design D1、D5）
-  const tourCtx = { select: tabs.select, tabPrefix: 'ev-tab' };
+  // 導覽切分頁用的分頁列（design D1、D5）；包一層，讀取中導覽切的分頁不算使用者點的（design D18 C3）
+  const tourSelect = (key) => {
+    tourPicking = true;
+    try {
+      tabs.select(key);
+    } finally {
+      tourPicking = false;
+    }
+  };
+  const tourCtx = { select: tourSelect, tabPrefix: 'ev-tab' };
   setTourScreen('op-event', tourCtx);
   // 第一次讀取時的灰塊與失敗訊息，放在分頁外面：不管停在哪一頁都看得到
   const loadBox = el('div', { className: 'ev-load' });
@@ -2704,7 +2784,11 @@ function eventScreen(token, name) {
       flash = view.flash;
     }
     if (!pickedWhileLoading) {
-      tabs.select(tab);
+      // 讀取中開的導覽還開著：不在中途換分頁，改成導覽結束後切過去（design D18 C3）
+      const deferred = setTourReturnTab(tourCtx, tab);
+      if (!deferred) {
+        tabs.select(tab);
+      }
     }
     show(data, flash);
     // 第一次畫好才自動跳導覽（design D7）；用快取直接畫時畫面還沒放進頁面，等 renderOp 放好再判斷
@@ -7432,6 +7516,8 @@ function refScreen(name, code) {
   let updatedAt = 0;
   // 收到新資料，但表單正在用，還沒畫上去
   let held = false;
+  // 第一次讀到資料、已經判斷過要不要自動跳導覽（design D18 C2）
+  let tourChecked = false;
 
   const showStamp = () => {
     let text = '每 15 秒自動更新，最後更新 ' + clockText(updatedAt);
@@ -7544,8 +7630,11 @@ function refScreen(name, code) {
     }
     showStamp();
     schedule();
-    // 第一次讀到資料才算畫好；之後每次呼叫都會因為看過而不做事（design D7）
-    maybeAutoStartTour('ref', tourCtx);
+    // 只在第一次讀到資料時判斷；這次沒開始（例：主色選單開著）就等下次進到這一頁，自動更新與重新整理都不跳（design D7、D18 C2）
+    if (!tourChecked) {
+      tourChecked = true;
+      maybeAutoStartTour('ref', tourCtx);
+    }
   };
   const poll = async () => {
     timer = null;
@@ -8240,6 +8329,8 @@ function playerScreen(name, urlTag) {
   let polling = false;
   // 賽程不見之後就不再更新
   let gone = false;
+  // 第一次讀到資料、已經判斷過要不要自動跳導覽（design D18 C2）
+  let tourChecked = false;
   // 畫面上的資料是幾點確認過的（毫秒）
   let updatedAt = 0;
   // 目前這次等待是從幾點開始算的（毫秒）；換號碼改間隔時從這裡重算剩多久
@@ -8322,8 +8413,11 @@ function playerScreen(name, urlTag) {
     refreshError.textContent = '';
     showStamp();
     schedule();
-    // 第一次讀到資料才算畫好；這次要跳提醒時（mine.show 已經蓋上提醒層）先不開始，等提醒關掉（design D7、D9）
-    maybeAutoStartTour('player', tourCtx);
+    // 只在第一次讀到資料時判斷；這次要跳提醒時（mine.show 已經蓋上提醒層）先不開始，等提醒關掉那一次（design D7、D9、D18 C2）
+    if (!tourChecked) {
+      tourChecked = true;
+      maybeAutoStartTour('player', tourCtx);
+    }
   };
   const poll = async () => {
     timer = null;
@@ -9338,6 +9432,8 @@ function showAlertLayer(due) {
   node.addEventListener('click', dismiss);
   node.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      // 擋掉瀏覽器預設的關閉要求：dismiss 會馬上開導覽，不擋的話同一下 Esc 會把剛開的導覽關掉（design D18 C4）
+      event.preventDefault();
       dismiss();
       return;
     }
