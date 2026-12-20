@@ -1099,11 +1099,12 @@ body {
 
 /* ===== 登入、註冊、改密碼 ===== */
 
-/* 表單卡片與底下的次要動作，桌機上不要拉得太寬 */
+/* 表單卡片與底下的次要動作，桌機上不要拉得太寬，並在內容欄裡置中，跟頁首標題對齊（design D17） */
 .screen > .note-card,
 .screen > .form-aside,
 .screen > .screen-lead {
   max-width: 28rem;
+  margin-inline: auto;
 }
 
 .note-card {
@@ -1271,9 +1272,10 @@ a.event-item:active {
 
 /* ===== 更換大頭貼（design D4、D8） ===== */
 
-/* 選圖與裁切兩段共用的卡片：內容直排、間距一致 */
+/* 選圖與裁切兩段共用的卡片：內容直排、間距一致；桌機上在內容欄裡置中（design D17） */
 .avatar-box {
   max-width: 28rem;
+  margin-inline: auto;
 }
 
 .avatar-box .card-body {
@@ -1679,18 +1681,34 @@ a.event-item:active {
   margin: var(--s2);
 }
 
-/* 目錄最下面的「主色」段：分隔線跟上面的項目隔開，色塊一排三個（design D11） */
+/* 目錄最下面的「主色」段：分隔線跟上面的項目隔開；一行「主色」，點了在下面展開色塊、一排三個（design D11） */
 .fold-menu-accent {
   margin-top: var(--s2);
   padding-top: var(--s2);
   border-top: 1px solid var(--line-soft);
 }
 
-.fold-menu-accent-title {
-  margin: 0 var(--s2) var(--s1);
+/* 「主色」那一行右邊：目前主色的名稱與箭頭，靠右排 */
+.fold-menu-accent-name {
+  margin-left: auto;
   font-size: var(--t-sm);
-  font-weight: 600;
   color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* 箭頭：收起時朝下，展開時轉成朝上 */
+.fold-menu-chevron {
+  flex: none;
+  color: var(--ink-2);
+  transition: transform 150ms ease-out;
+}
+
+.fold-menu-accent-toggle[aria-expanded="true"] .fold-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.fold-menu-accent-grid {
+  margin-top: var(--s1);
 }
 
 /* 一個可摺疊區塊：區塊之間用細線隔開；從目錄捲過去時，讓出上方黏住的目錄列 */

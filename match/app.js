@@ -796,10 +796,12 @@ function watchHeadPop() {
 /**
  * 6 個主色按鈕，依目前畫面上的主色標出選中的那個；點了馬上換色、記在這台瀏覽器（design D11）。
  *
+ * @param {function({key: string, label: string}): void=} onPick 選填；換色後呼叫，參數是選中的那一項，
+ *   例：{key: 'wine', label: '酒紅'}；目錄用它把「主色」那一行的名稱換掉
  * @return {Array<HTMLButtonElement>} 6 顆按鈕，順序同 ACCENTS；選中的那顆 aria-pressed="true"、圓點裡打勾
  * ⚠ 點了不收起選單；頁首主色選單與「目錄」每次打開都要重建一組，兩邊才不會各留一份過期的選中狀態
  */
-function accentOptions() {
+function accentOptions(onPick) {
   // 目前畫面上的主色：讀 <html data-accent>，localStorage 寫不進去時也跟畫面一致
   const current = document.documentElement.getAttribute('data-accent');
   const options = ACCENTS.map((accent) => {
@@ -814,10 +816,27 @@ function accentOptions() {
       }
       applyAccent(accent.key);
       storageSet('accent', accent.key);
+      if (onPick !== undefined) {
+        onPick(accent);
+      }
     });
     return option;
   });
   return options;
+}
+
+/**
+ * 目前畫面上主色的名稱。
+ *
+ * @return {string} 例：'墨綠'；<html data-accent> 不在 ACCENTS 裡時回第一個的名稱
+ */
+function currentAccentLabel() {
+  const current = document.documentElement.getAttribute('data-accent');
+  const found = ACCENTS.find((accent) => accent.key === current);
+  if (found === undefined) {
+    return ACCENTS[0].label;
+  }
+  return found.label;
 }
 
 /**
@@ -3209,17 +3228,45 @@ function foldNav(openSub) {
       const rows = items.map((entry) => foldMenuRow(entry, openSub));
       menu.replaceChildren(el('ul', { className: 'fold-menu-list' }, rows));
     }
-    // 最下面一段「主色」：賽程頁頁首沒有換主色鈕，這裡是唯一換色的地方；點色塊不收起目錄（design D11）
-    menu.append(el('div', { className: 'fold-menu-accent', role: 'group', 'aria-labelledby': 'fold-menu-accent-title' }, [
-      el('p', { id: 'fold-menu-accent-title', className: 'fold-menu-accent-title', text: '主色' }),
-      el('div', { className: 'fold-menu-accent-grid' }, accentOptions()),
-    ]));
+    // 最下面一行「主色」：賽程頁頁首沒有換主色鈕，這裡是唯一換色的地方（design D11）
+    menu.append(foldMenuAccent());
     openHeadPop(toggle, menu);
   });
   const setItems = (next) => {
     items = next;
   };
   return { node: node, setItems: setItems };
+}
+
+/**
+ * 「目錄」最下面的「主色」：一行跟目錄項目同樣式的按鈕，右邊寫目前的主色；點了在下面展開或收起 6 個色塊（design D11）。
+ *
+ * @return {HTMLDivElement} div.fold-menu-accent（上緣分隔線），裡面是那一行與色塊；色塊一開始是收起的
+ * ⚠ 點這一行與點色塊都不收起目錄；色塊回到收起靠目錄每次打開都重建這一段
+ */
+function foldMenuAccent() {
+  const gridId = 'fold-menu-accent-grid';
+  // 這一行右邊的主色名稱，例：'墨綠'；在色塊換色後由 onPick 換字
+  const name = el('span', { className: 'fold-menu-accent-name', text: currentAccentLabel() });
+  const chevron = icon('chevron-down');
+  chevron.classList.add('fold-menu-chevron');
+  const row = el('button', {
+    className: 'fold-menu-item fold-menu-accent-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': gridId,
+  }, [
+    el('span', { className: 'fold-menu-icon' }, [icon('palette')]),
+    el('span', { className: 'fold-menu-text' }, [el('span', { className: 'fold-menu-title', text: '主色' })]),
+    name,
+    chevron,
+  ]);
+  const options = accentOptions((accent) => {
+    name.textContent = accent.label;
+  });
+  const grid = el('div', { id: gridId, className: 'fold-menu-accent-grid', role: 'group', 'aria-label': '主色', hidden: true }, options);
+  row.addEventListener('click', () => {
+    grid.hidden = !grid.hidden;
+    row.setAttribute('aria-expanded', String(!grid.hidden));
+  });
+  return el('div', { className: 'fold-menu-accent' }, [row, grid]);
 }
 
 /**
