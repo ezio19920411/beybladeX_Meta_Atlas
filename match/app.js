@@ -1074,8 +1074,8 @@ function setTourScreen(id, ctx) {
 /**
  * 導覽用的 <dialog>：全螢幕透明，裡面是露出區塊的洞與說明框（design D2）；第一次用時才建、放進 body，之後重複使用。
  *
- * @return {{dialog: HTMLDialogElement, hole: HTMLElement, box: HTMLElement, count: HTMLElement, title: HTMLElement,
- *   text: HTMLElement, end: HTMLButtonElement, back: HTMLButtonElement, next: HTMLButtonElement}}
+ * @return {{dialog: HTMLDialogElement, hole: HTMLElement, box: HTMLElement, live: HTMLElement, count: HTMLElement, title: HTMLElement,
+ *   text: HTMLElement, end: HTMLButtonElement, back: HTMLButtonElement, next: HTMLButtonElement}} live 是包住步驟數、標題與說明、畫面太矮時會捲動的那一塊
  * ⚠ showModal 讓頁面其他部分點不到、Tab 進不去，Esc 送 cancel；不用跟頁首、底部列搶 z-index
  */
 function tourParts() {
@@ -1090,9 +1090,10 @@ function tourParts() {
   end.classList.add('tour-end');
   const back = button('上一步');
   const next = button('下一步', { look: 'primary' });
+  // 換步驟時讀螢幕軟體會念出新的步驟數、標題與說明
+  const live = el('div', { className: 'tour-live', 'aria-live': 'polite' }, [count, title, text]);
   const box = el('div', { className: 'tour-box' }, [
-    // 換步驟時讀螢幕軟體會念出新的步驟數、標題與說明
-    el('div', { className: 'tour-live', 'aria-live': 'polite' }, [count, title, text]),
+    live,
     el('div', { className: 'tour-actions' }, [end, back, next]),
   ]);
   const dialog = el('dialog', { className: 'tour', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text' }, [hole, box]);
@@ -1139,7 +1140,7 @@ function tourParts() {
     stops[to].focus();
   });
   document.body.append(dialog);
-  tourUi = { dialog: dialog, hole: hole, box: box, count: count, title: title, text: text, end: end, back: back, next: next };
+  tourUi = { dialog: dialog, hole: hole, box: box, live: live, count: count, title: title, text: text, end: end, back: back, next: next };
   return tourUi;
 }
 
@@ -1207,6 +1208,8 @@ function showTourStep(index) {
   ui.count.textContent = (index + 1) + ' / ' + tour.steps.length;
   ui.title.textContent = step.title;
   ui.text.textContent = step.text;
+  // 每一步都從說明的開頭顯示：dialog 重複使用，不歸零的話會停在上一步或上一次捲到的位置（design D19 R1）
+  ui.live.scrollTop = 0;
   ui.back.hidden = index === 0;
   ui.next.textContent = index === lastIndex ? '完成' : '下一步';
   const target = document.querySelector(step.target);
