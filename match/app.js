@@ -1001,6 +1001,12 @@ let tourOpen = null;
 /** 目前畫面的導覽（頭像選單的「說明」、提醒關掉後的自動開始用）；沒有導覽的畫面是 null。例：{id: 'op-event', ctx: {select: …, tabPrefix: 'ev-tab'}} */
 let tourScreen = null;
 
+/**
+ * 提醒層關掉時要不要再叫一次自動開始的旗標：參賽者頁第一次讀到資料時提醒層開著才是 true（fix-page-tours-followups D1）。
+ * ⚠ 被頁首選單擋下的導覽不設，要等下次進到這個畫面；換畫面（setTourScreen）時清掉
+ */
+let tourAfterAlert = false;
+
 /** 這一頁開著期間已經開始過的導覽 id：localStorage 寫不進去時，靠它避免每次自動更新又跳一次。 */
 const tourStartedHere = new Set();
 
@@ -1057,13 +1063,14 @@ function markTourSeen(id) {
 }
 
 /**
- * 登記目前這個畫面有哪一組導覽（design D1）。
+ * 登記目前這個畫面有哪一組導覽（design D1），並清掉上一個畫面留下的 tourAfterAlert。
  *
  * @param {string|null} id TOURS 的 key，例：'op-event'；沒有導覽的畫面給 null
  * @param {{select: function(string): void, tabPrefix: string}|null} ctx 畫面的分頁，例：{select: tabs.select, tabPrefix: 'ev-tab'}；沒有分頁（賽程清單）給 null
  * @return {void}
  */
 function setTourScreen(id, ctx) {
+  tourAfterAlert = false;
   if (id === null) {
     tourScreen = null;
     return;
@@ -1124,13 +1131,19 @@ function tourParts() {
       finishTour();
     }
   });
-  // Tab 只在說明框的按鈕之間輪流，不跑到頁面或網址列
+  // 使用者捲動說明時更新底部陰影（layout-shots 裝了假時鐘時 requestAnimationFrame 不跑，不能只靠 placeTour）
+  live.addEventListener('scroll', syncTourCut);
+  // Tab 只在說明框裡輪流，不跑到頁面或網址列；說明被截斷時文字區也是一站（fix-page-tours-followups D2）
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') {
       return;
     }
     event.preventDefault();
     const stops = [end, back, next].filter((node) => !node.hidden);
+    // 文字區有 tabindex（說明被截斷）時排最前面，跟畫面由上而下的順序一致
+    if (live.hasAttribute('tabindex')) {
+      stops.unshift(live);
+    }
     const at = stops.indexOf(document.activeElement);
     const step = event.shiftKey ? -1 : 1;
     let to = (at + step + stops.length) % stops.length;
@@ -1309,6 +1322,8 @@ function clampTo(value, low, high) {
 function placeTour() {
   const tour = tourOpen;
   const ui = tourParts();
+  // 截斷狀態每一格都量：字型晚到、轉向會改變文字高度，說明框的位置卻可能沒變、下面會提早 return
+  syncTourCut();
   const step = tour.steps[tour.index];
   const target = document.querySelector(step.target);
   // 目標的位置；找不到、或藏起來（寬高都是 0）時是 null
@@ -1357,6 +1372,37 @@ function placeTour() {
   const boxLeft = rect.left + rect.width / 2 - boxW / 2;
   ui.box.style.setProperty('top', clampTo(boxTop, TOUR_EDGE, viewH - TOUR_EDGE - boxH) + 'px');
   ui.box.style.setProperty('left', clampTo(boxLeft, TOUR_EDGE, viewW - TOUR_EDGE - boxW) + 'px');
+}
+
+/**
+ * 依說明文字有沒有被截斷，更新文字區的 Tab 停點（tabindex）與底部陰影（class is-more），fix-page-tours-followups D2、D3。
+ * 截斷是內容比看得到的高度多 1px 以上；還沒捲到底時才有陰影。
+ *
+ * @return {void}
+ * ⚠ placeTour 每一格畫面都會叫：只在值有變化時才寫屬性
+ * ⚠ 不再截斷時要先把焦點移到「下一步」再拿掉 tabindex，否則焦點掉到 body
+ */
+function syncTourCut() {
+  const ui = tourParts();
+  const live = ui.live;
+  // 文字區看不到的那一段有多高（px），例：37；放得下時是 0
+  const hiddenHeight = live.scrollHeight - live.clientHeight;
+  const cut = hiddenHeight > 1;
+  const atEnd = live.scrollTop >= hiddenHeight - 1;
+  const more = cut && !atEnd;
+  const focusable = live.hasAttribute('tabindex');
+  if (cut && !focusable) {
+    live.setAttribute('tabindex', '0');
+  }
+  if (!cut && focusable) {
+    if (document.activeElement === live) {
+      ui.next.focus();
+    }
+    live.removeAttribute('tabindex');
+  }
+  if (live.classList.contains('is-more') !== more) {
+    live.classList.toggle('is-more', more);
+  }
 }
 
 /**
@@ -8274,7 +8320,7 @@ function playerScreen(name, urlTag) {
     { key: 'bracket', label: '對戰表', picture: icon('trophy') },
   ], 'p-head-title');
   // 導覽切分頁用的分頁列與頁首的「?」說明鈕（design D10）；瀏覽器不支援導覽時 help 是 null。
-  // 提醒層關掉後用 tourScreen 再叫一次自動開始（design D9）
+  // 第一次讀到資料時提醒開著的話，提醒層關掉後用 tourScreen 再叫一次自動開始（design D9；fix-page-tours-followups D1）
   const tourCtx = { select: tabs.select, tabPrefix: 'p-tab' };
   const help = mountTourHelp('view-p', 'p-help', 'player', tourCtx);
   setTourScreen('player', tourCtx);
@@ -8416,9 +8462,10 @@ function playerScreen(name, urlTag) {
     refreshError.textContent = '';
     showStamp();
     schedule();
-    // 只在第一次讀到資料時判斷；這次要跳提醒時（mine.show 已經蓋上提醒層）先不開始，等提醒關掉那一次（design D7、D9、D18 C2）
+    // 只在第一次讀到資料時判斷；這次要跳提醒時（mine.show 已經蓋上提醒層）先不開始，記下來等提醒關掉那一次（design D7、D9、D18 C2；fix-page-tours-followups D1）
     if (!tourChecked) {
       tourChecked = true;
+      tourAfterAlert = alertOpen !== null;
       maybeAutoStartTour('player', tourCtx);
     }
   };
@@ -9426,8 +9473,10 @@ function showAlertLayer(due) {
     if (canFocus) {
       back.focus();
     }
-    // 第一次開頁就跳提醒時，導覽等提醒關掉才開始；看過的不會再跳（design D9）
-    if (tourScreen !== null) {
+    // 只有第一次讀到資料時被提醒擋下的導覽，等提醒關掉才開始；看過的不會再跳（design D9）。
+    // 被頁首選單擋下的旗標是 false，等下次進到畫面（fix-page-tours-followups D1）
+    if (tourAfterAlert && tourScreen !== null) {
+      tourAfterAlert = false;
       maybeAutoStartTour(tourScreen.id, tourScreen.ctx);
     }
   };
