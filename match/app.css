@@ -1925,13 +1925,13 @@ fieldset.field {
   margin: var(--s1) 0 0;
 }
 
-/* 報到階段的號碼牌區塊，跟上面的名單隔一段；按鈕列不拉太寬 */
+/* 報到階段的號碼牌區塊，跟上面的名單隔一段 */
 .tags {
   margin-top: var(--s6);
 }
 
+/* 號碼牌的按鈕列：撐滿內容欄，電腦版左右兩邊跟上方的分頁列切齊（fix-page-tours-followups D9） */
 .tag-actions {
-  max-width: 28rem;
   margin-top: var(--s3);
 }
 
@@ -2640,11 +2640,10 @@ fieldset.field {
   }
 }
 
-/* 名單是空的時候只有「匯入名單」「現場新增」兩顆大按鈕：一行一顆、整塊好按，不拉太寬 */
+/* 名單是空的時候只有「匯入名單」「現場新增」兩顆大按鈕：一行一顆、整塊好按，撐滿內容欄、電腦版跟分頁列左右切齊（fix-page-tours-followups D9） */
 .roster-empty-actions {
   display: grid;
   gap: var(--s3);
-  max-width: 28rem;
 }
 
 .roster-empty-actions .btn {
@@ -2653,9 +2652,8 @@ fieldset.field {
   font-size: var(--t-lg);
 }
 
-/* 「對戰」的「產生第 N 輪」「投影對戰表」：等寬一排，不拉太寬，跟底下的對戰表隔一段 */
+/* 「對戰」的「產生第 N 輪」「投影對戰表」：等寬一排，撐滿內容欄、電腦版跟分頁列左右切齊（fix-page-tours-followups D9），跟底下的對戰表隔一段 */
 .bracket-actions {
-  max-width: 28rem;
   margin: 0 0 var(--s5);
 }
 
