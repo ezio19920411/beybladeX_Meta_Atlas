@@ -466,6 +466,13 @@ body {
   justify-self: end;
 }
 
+/* 裁判頁、參賽者頁的「?」說明鈕：左欄靠左；左右兩欄一樣寬，頁名照樣在正中間（design D10） */
+.page-head:not(.op-head) > .btn.tour-help {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+}
+
 /* 只佔第一列：賽程名稱那一行不會把按鈕往下撐；放在最右邊（使用者 2026-12-18 要求目錄在選色鈕右邊） */
 .page-head-tools {
   grid-row: 1;
@@ -485,6 +492,12 @@ body {
 .page-head-sub {
   grid-row: 2;
   grid-column: 1 / -1;
+  /*
+   * 寬度 0：這一列的字寬不算進三欄的欄寬，頁名欄不會被擠窄、斷成兩行，頁首也不會撐出畫面；
+   * min-width 100% 再把它撐滿橫跨的三欄（design D16）。不用 contain: inline-size，它要 Safari 16 起才支援
+   */
+  width: 0;
+  min-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -541,8 +554,9 @@ body {
   box-shadow: none;
 }
 
-/* 選色的選單（樣式與位置在「頁首按鈕的選單」）：6 個顏色一排三個 */
-.accent-panel {
+/* 選色的選單（樣式與位置在「頁首按鈕的選單」）與目錄最下面的主色段：6 個顏色一排三個 */
+.accent-panel,
+.fold-menu-accent-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s1);
@@ -634,6 +648,11 @@ body {
 
 /* 右格是 flex：換主色鈕原本在網格裡靠 margin-left 跟站名隔開，這裡不需要 */
 .op-head-right > .btn.accent-toggle {
+  margin-left: 0;
+}
+
+/* 賽程頁藏起換主色鈕（主色收進目錄，design D11）：目錄鈕左邊不用再留間距 */
+.op-head-right > .accent-toggle[hidden] + .page-head-tools {
   margin-left: 0;
 }
 
@@ -1658,6 +1677,20 @@ a.event-item:active {
 
 .fold-menu-empty {
   margin: var(--s2);
+}
+
+/* 目錄最下面的「主色」段：分隔線跟上面的項目隔開，色塊一排三個（design D11） */
+.fold-menu-accent {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line-soft);
+}
+
+.fold-menu-accent-title {
+  margin: 0 var(--s2) var(--s1);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 /* 一個可摺疊區塊：區塊之間用細線隔開；從目錄捲過去時，讓出上方黏住的目錄列 */
@@ -4164,4 +4197,82 @@ div.checkin-item[data-checked="true"] .badge {
 /* 選單打開時藏起頁首第二列（賽程名稱、更新時間）：它在頸部旁邊，會從頁首與選單之間的縫露出半行字 */
 .page-head:has(.head-pop:not([hidden])) > .page-head-sub {
   visibility: hidden;
+}
+
+/*
+ * ===== 畫面導覽（page-tours spec、design D2～D4） =====
+ * 全螢幕透明的 <dialog>（showModal，在最上層，不用搶 z-index）：遮罩由洞的大片 box-shadow 畫，只露出這一步的區塊；
+ * 洞與說明框的位置由 app.js 的 placeTour 用 style.setProperty 寫入
+ */
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+}
+
+.tour::backdrop {
+  background: transparent;
+}
+
+/* 找不到這一步的區塊（例：重畫的那一瞬間）：不挖洞，整片蓋暗、說明框置中 */
+.tour[data-hole="none"] {
+  background: rgb(0 0 0 / 0.55);
+}
+
+/* 露出的區塊：外面一圈是半透明遮罩，邊上 3px 主色框線；點了不做事 */
+.tour-hole {
+  position: absolute;
+  border-radius: var(--radius);
+  outline: 3px solid var(--primary);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+
+/* 說明框：白卡片，寬度扣掉左右各 16px（跟 app.js 的 TOUR_EDGE 一致） */
+.tour-box {
+  position: absolute;
+  width: min(22rem, calc(100vw - 32px));
+  padding: var(--s4);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 24px -18px rgba(0, 0, 0, 0.3);
+}
+
+.tour-count {
+  margin: 0 0 var(--s1);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+.tour-title {
+  margin: 0 0 var(--s2);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tour-text {
+  margin: 0 0 var(--s4);
+  line-height: 1.6;
+}
+
+/* 「結束」靠左，「上一步」「下一步」靠右 */
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.tour-end {
+  margin-right: auto;
 }

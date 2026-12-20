@@ -510,6 +510,7 @@ const ICONS = {
   'qr-code': [['rect', { width: '5', height: '5', x: '3', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '16', y: '3', rx: '1' }], ['rect', { width: '5', height: '5', x: '3', y: '16', rx: '1' }], ['path', { d: 'M21 16h-3a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 21v.01' }], ['path', { d: 'M12 7v3a2 2 0 0 1-2 2H7' }], ['path', { d: 'M3 12h.01' }], ['path', { d: 'M12 3h.01' }], ['path', { d: 'M12 16v.01' }], ['path', { d: 'M16 12h1' }], ['path', { d: 'M21 12v.01' }], ['path', { d: 'M12 21v-1' }]],
   'settings': [['path', { d: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' }], ['circle', { cx: '12', cy: '12', r: '3' }]],
   'share-2': [['circle', { cx: '18', cy: '5', r: '3' }], ['circle', { cx: '6', cy: '12', r: '3' }], ['circle', { cx: '18', cy: '19', r: '3' }], ['line', { x1: '8.59', x2: '15.42', y1: '13.51', y2: '17.49' }], ['line', { x1: '15.41', x2: '8.59', y1: '6.51', y2: '10.49' }]],
+  'circle-question-mark': [['circle', { cx: '12', cy: '12', r: '10' }], ['path', { d: 'M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5' }], ['path', { d: 'M12 17h.01' }]],
 };
 
 /**
@@ -793,17 +794,14 @@ function watchHeadPop() {
 }
 
 /**
- * 在頁首右上角放選色鈕，按了從按鈕下面長出 6 個顏色（一排三個）；選了馬上換色，記在這台瀏覽器（design D15、D17）。
+ * 6 個主色按鈕，依目前畫面上的主色標出選中的那個；點了馬上換色、記在這台瀏覽器（design D11）。
  *
- * @param {string} viewId 要放進哪個畫面的頁首，例：'view-p'
- * @return {void}
- * ⚠ 每個顏色是整塊可點的按鈕，選中的那個 aria-pressed="true"、圓點裡打勾；顏色由 app.css 的 [data-accent] 決定
- * ⚠ 操作者頁的按鈕放進頁首右格、目錄鈕的左邊（design D6）；裁判頁、參賽者頁照舊放在 .page-head 最後面
+ * @return {Array<HTMLButtonElement>} 6 顆按鈕，順序同 ACCENTS；選中的那顆 aria-pressed="true"、圓點裡打勾
+ * ⚠ 點了不收起選單；頁首主色選單與「目錄」每次打開都要重建一組，兩邊才不會各留一份過期的選中狀態
  */
-function mountAccentPicker(viewId) {
-  const head = document.querySelector('#' + viewId + ' .page-head');
-  const panelId = viewId + '-accent-panel';
-  const current = storedAccent();
+function accentOptions() {
+  // 目前畫面上的主色：讀 <html data-accent>，localStorage 寫不進去時也跟畫面一致
+  const current = document.documentElement.getAttribute('data-accent');
   const options = ACCENTS.map((accent) => {
     // 打勾畫在圓點裡面，不另外佔一格，一排三個時名稱才不會被擠到折行
     const mark = icon('check');
@@ -819,12 +817,27 @@ function mountAccentPicker(viewId) {
     });
     return option;
   });
-  const panel = el('div', { id: panelId, className: 'accent-panel head-pop', role: 'group', 'aria-label': '主色', hidden: true }, options);
+  return options;
+}
+
+/**
+ * 在頁首右上角放選色鈕，按了從按鈕下面長出 6 個顏色（一排三個）；選了馬上換色，記在這台瀏覽器（design D15、D17）。
+ *
+ * @param {string} viewId 要放進哪個畫面的頁首，例：'view-p'
+ * @return {void}
+ * ⚠ 顏色按鈕每次打開選單才建（accentOptions）；顏色由 app.css 的 [data-accent] 決定
+ * ⚠ 操作者頁的按鈕放進頁首右格、目錄鈕的左邊（design D6），賽程頁放了目錄鈕時由 setHeadTools 藏起來；裁判頁、參賽者頁照舊放在 .page-head 最後面
+ */
+function mountAccentPicker(viewId) {
+  const head = document.querySelector('#' + viewId + ' .page-head');
+  const panelId = viewId + '-accent-panel';
+  const panel = el('div', { id: panelId, className: 'accent-panel head-pop', role: 'group', 'aria-label': '主色', hidden: true });
   const toggle = el('button', {
     className: 'btn accent-toggle head-pop-btn', type: 'button', title: '換主色', 'aria-label': '換主色', 'aria-expanded': 'false', 'aria-controls': panelId,
   }, [icon('palette')]);
   toggle.addEventListener('click', () => {
     if (panel.hidden) {
+      panel.replaceChildren(...accentOptions());
       openHeadPop(toggle, panel);
     } else {
       closeHeadPop();
@@ -922,6 +935,471 @@ function tabBar(idPrefix, tabs, headId, onPick) {
     }
   };
   return { node: node, panels: panels, select: select };
+}
+
+// ===== 7-1. 畫面導覽（page-tours spec、design D1～D10） =====
+
+/**
+ * 四組導覽的步驟（design D12 的表；改字、加一步都只改這裡）。
+ * 每一步：target 是要露出的元素的選擇器，tab 是同時要切到的分頁 key（不切分頁是 null），title、text 是說明框的標題與說明。
+ * ⚠ 第一步的 target 同時是「畫面好了沒」的判斷：它在畫面上才會自動開始（maybeAutoStartTour）
+ * ⚠ 改了文字，看過的人不會重跳；要重跳就把 id 改名，例：'op-event-2'（design D6）
+ */
+const TOURS = {
+  'op-list': [
+    { target: '#op-body .list-actions .btn', tab: null, title: '建立賽程', text: '按這裡建立新的賽程：填名稱、正選人數，選號碼牌模式。建好就會出現在下面的清單。' },
+    {
+      target: '#op-body .event-list-box > .item-list > li:first-child, #op-body .event-list-box > .empty', tab: null, title: '賽程清單',
+      text: '你建立的、或別人分享給你的賽程都列在這裡，右邊的標籤是目前進行到哪個階段。點一下進入賽程。',
+    },
+    { target: '#op-avatar-toggle', tab: null, title: '帳號選單', text: '換大頭貼、改密碼、登出都在這裡；admin 另外有「帳號管理」。想再看一次說明，按這裡的「說明」。' },
+  ],
+  'op-event': [
+    { target: '#ev-tab-roster', tab: 'roster', title: '名單', text: '報到在這裡做：開賽前匯入名單或現場新增，點名字切換報到。產生第 1 輪後名單會鎖住。' },
+    { target: '#ev-tab-bracket', tab: 'bracket', title: '對戰', text: '看比賽進度與對戰表。報到完在這裡處理號碼牌、產生第 1 輪；每一輪打完再產生下一輪，結束後顯示最終排名。' },
+    { target: '#ev-tab-register', tab: 'register', title: '登記', text: '跟裁判頁一樣：選台、點贏的那一位、送出結果。已經有的結果也可以在這裡修改。' },
+    {
+      target: '#ev-tab-qr', tab: 'qr', title: 'QR',
+      text: '參賽者 QR 可以投影或貼出來，參賽者掃了就能看自己的下一場。裁判 QR 只給裁判，不要公開；外流時按「重新產生裁判 QR」，舊的就失效。',
+    },
+    { target: '#fold-nav-toggle', tab: null, title: '目錄', text: '不常用與危險的功能在這裡，例如賽程設定、撤銷這一輪、刪除賽程；項目會隨階段改變。最下面可以換主色。' },
+    { target: '#op-avatar-toggle', tab: null, title: '帳號選單', text: '回賽程清單、改密碼、登出都在這裡。想再看一次說明，按這裡的「說明」。' },
+  ],
+  'ref': [
+    { target: '#ref-tab-register', tab: 'register', title: '登記', text: '先選你負責的台。正在打的那一場會出現在上面：點贏的那一位，按「送出結果」。按錯了，可以在「已有結果」按「修改」。' },
+    { target: '#ref-tab-bracket', tab: 'bracket', title: '對戰表', text: '看整個比賽的對戰表，可以切換列表或樹狀圖。' },
+    { target: '#ref-help', tab: null, title: '說明', text: '頁面每 15 秒自動更新，不用一直重新整理。想再看一次說明，按這裡。' },
+  ],
+  'player': [
+    {
+      target: '#p-tab-mine', tab: 'mine', title: '我的',
+      text: '輸入你的號碼牌號碼，這裡會顯示你的下一場在幾號台、前面還有幾場。快輪到你時會跳出提醒，但手機要停在這個頁面才收得到。',
+    },
+    { target: '#p-tab-tables', tab: 'tables', title: '各台', text: '每一台現在正在打哪一場。' },
+    { target: '#p-tab-bracket', tab: 'bracket', title: '對戰表', text: '完整的對戰表；忘記號碼可以在這裡找自己的名字。' },
+    { target: '#p-help', tab: null, title: '說明', text: '頁面會自動更新。想再看一次說明，按這裡。' },
+  ],
+};
+
+/** 露出的區塊比目標四邊各外擴幾 px。 */
+const TOUR_HOLE_PAD = 6;
+
+/** 說明框離畫面邊緣至少幾 px（跟 app.css 的 .tour-box 寬度 100vw - 32px 一致）。 */
+const TOUR_EDGE = 16;
+
+/** 說明框離露出的區塊幾 px。 */
+const TOUR_GAP = 12;
+
+/**
+ * 目前開著的導覽；沒有開著時是 null。
+ * 例：{id: 'ref', steps: TOURS.ref, index: 0, ctx: {select: …, tabPrefix: 'ref-tab'}, opener: #ref-help, fromTab: 'register', restoreTab: true, frame: 12, placed: ''}
+ */
+let tourOpen = null;
+
+/** 目前畫面的導覽（頭像選單的「說明」、提醒關掉後的自動開始用）；沒有導覽的畫面是 null。例：{id: 'op-event', ctx: {select: …, tabPrefix: 'ev-tab'}} */
+let tourScreen = null;
+
+/** 這一頁開著期間已經開始過的導覽 id：localStorage 寫不進去時，靠它避免每次自動更新又跳一次。 */
+const tourStartedHere = new Set();
+
+/** 導覽的 <dialog> 與裡面會換內容的元素（tourParts 建）；還沒用過是 null。 */
+let tourUi = null;
+
+/**
+ * 這個瀏覽器能不能開導覽：要有 <dialog> 的 showModal（iOS Safari 15.4、Chrome 37 起，design D2）。
+ *
+ * @return {boolean} 不支援時導覽與入口都不出現，其他功能照常
+ */
+function toursSupported() {
+  const hasDialog = typeof HTMLDialogElement === 'function';
+  return hasDialog && typeof HTMLDialogElement.prototype.showModal === 'function';
+}
+
+/**
+ * 這台瀏覽器看過的導覽（design D6）。
+ *
+ * @return {Array<string>} 例：['op-list', 'ref']；沒有紀錄、讀不到、內容不是 JSON 陣列時回 []
+ */
+function toursSeen() {
+  const raw = storageGet('toursSeen');
+  if (raw === null) {
+    return [];
+  }
+  let parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    return [];
+  }
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  return parsed;
+}
+
+/**
+ * 把一組導覽記成看過：導覽一開始就記，中途結束也算（design D6）。
+ *
+ * @param {string} id TOURS 的 key，例：'player'
+ * @return {void}
+ * ⚠ localStorage 寫不進去時導覽照常顯示，這一頁靠 tourStartedHere 不再自動開始
+ */
+function markTourSeen(id) {
+  tourStartedHere.add(id);
+  const seen = toursSeen();
+  if (seen.includes(id)) {
+    return;
+  }
+  seen.push(id);
+  storageSet('toursSeen', JSON.stringify(seen));
+}
+
+/**
+ * 登記目前這個畫面有哪一組導覽（design D1）。
+ *
+ * @param {string|null} id TOURS 的 key，例：'op-event'；沒有導覽的畫面給 null
+ * @param {{select: function(string): void, tabPrefix: string}|null} ctx 畫面的分頁，例：{select: tabs.select, tabPrefix: 'ev-tab'}；沒有分頁（賽程清單）給 null
+ * @return {void}
+ */
+function setTourScreen(id, ctx) {
+  if (id === null) {
+    tourScreen = null;
+    return;
+  }
+  tourScreen = { id: id, ctx: ctx };
+}
+
+/**
+ * 導覽用的 <dialog>：全螢幕透明，裡面是露出區塊的洞與說明框（design D2）；第一次用時才建、放進 body，之後重複使用。
+ *
+ * @return {{dialog: HTMLDialogElement, hole: HTMLElement, box: HTMLElement, count: HTMLElement, title: HTMLElement,
+ *   text: HTMLElement, end: HTMLButtonElement, back: HTMLButtonElement, next: HTMLButtonElement}}
+ * ⚠ showModal 讓頁面其他部分點不到、Tab 進不去，Esc 送 cancel；不用跟頁首、底部列搶 z-index
+ */
+function tourParts() {
+  if (tourUi !== null) {
+    return tourUi;
+  }
+  const hole = el('div', { className: 'tour-hole', 'aria-hidden': 'true' });
+  const count = el('p', { className: 'tour-count num' });
+  const title = el('h2', { id: 'tour-title', className: 'tour-title' });
+  const text = el('p', { id: 'tour-text', className: 'tour-text' });
+  const end = button('結束', { look: 'link' });
+  end.classList.add('tour-end');
+  const back = button('上一步');
+  const next = button('下一步', { look: 'primary' });
+  const box = el('div', { className: 'tour-box' }, [
+    // 換步驟時讀螢幕軟體會念出新的步驟數、標題與說明
+    el('div', { className: 'tour-live', 'aria-live': 'polite' }, [count, title, text]),
+    el('div', { className: 'tour-actions' }, [end, back, next]),
+  ]);
+  const dialog = el('dialog', { className: 'tour', 'aria-labelledby': 'tour-title', 'aria-describedby': 'tour-text' }, [hole, box]);
+  next.addEventListener('click', () => {
+    const isLast = tourOpen.index === tourOpen.steps.length - 1;
+    if (isLast) {
+      closeTour(true);
+      return;
+    }
+    showTourStep(tourOpen.index + 1);
+  });
+  back.addEventListener('click', () => {
+    showTourStep(tourOpen.index - 1);
+    // 回到第 1 步「上一步」就消失了，焦點改給「下一步」
+    if (back.hidden) {
+      next.focus();
+    }
+  });
+  end.addEventListener('click', () => closeTour(true));
+  // Esc：自己關，等同「結束」
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeTour(true);
+  });
+  // 沒經過 closeTour 就關掉的（例：瀏覽器跳過 cancel 直接關）也要清理；剛關掉又開了新的導覽時不動
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) {
+      finishTour();
+    }
+  });
+  // Tab 只在說明框的按鈕之間輪流，不跑到頁面或網址列
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') {
+      return;
+    }
+    event.preventDefault();
+    const stops = [end, back, next].filter((node) => !node.hidden);
+    const at = stops.indexOf(document.activeElement);
+    const step = event.shiftKey ? -1 : 1;
+    let to = (at + step + stops.length) % stops.length;
+    if (at === -1) {
+      to = event.shiftKey ? stops.length - 1 : 0;
+    }
+    stops[to].focus();
+  });
+  document.body.append(dialog);
+  tourUi = { dialog: dialog, hole: hole, box: box, count: count, title: title, text: text, end: end, back: back, next: next };
+  return tourUi;
+}
+
+/**
+ * 從第 1 步開始一組導覽：記成看過、蓋上遮罩、焦點移到「下一步」，之後每一格畫面重量一次位置（design D3、D8）。
+ *
+ * @param {string} id TOURS 的 key，例：'op-event'
+ * @param {{select: function(string): void, tabPrefix: string}|null} ctx 畫面的分頁，例：{select: tabs.select, tabPrefix: 'ev-tab'}；賽程清單給 null
+ * @param {Element|null} opener 導覽關掉後焦點還給誰，例：頭像鈕、「?」鈕；自動開始時是當時的 document.activeElement
+ * @return {void}
+ * ⚠ 瀏覽器不支援 <dialog> 時什麼都不做
+ */
+function startTour(id, ctx, opener) {
+  if (!toursSupported()) {
+    return;
+  }
+  if (tourOpen !== null) {
+    closeTour(false);
+  }
+  closeHeadPop();
+  markTourSeen(id);
+  const ui = tourParts();
+  // 導覽前選中的分頁，關掉時切回來（design D5）
+  let fromTab = null;
+  if (ctx !== null) {
+    const selected = document.querySelector('[id^="' + ctx.tabPrefix + '-"][aria-selected="true"]');
+    if (selected !== null) {
+      fromTab = selected.id.slice(ctx.tabPrefix.length + 1);
+    }
+  }
+  const tour = { id: id, steps: TOURS[id], index: 0, ctx: ctx, opener: opener, fromTab: fromTab, restoreTab: true, frame: 0, placed: '' };
+  tourOpen = tour;
+  ui.dialog.showModal();
+  showTourStep(0);
+  ui.next.focus();
+  // 面板重畫、自動更新、捲動、轉向、改視窗大小都靠這裡跟上；關掉或換成別的導覽就停
+  const follow = () => {
+    if (tourOpen !== tour) {
+      return;
+    }
+    placeTour();
+    tour.frame = requestAnimationFrame(follow);
+  };
+  tour.frame = requestAnimationFrame(follow);
+}
+
+/**
+ * 換到第 index 步：切分頁、換文字與按鈕，流內的目標先捲進畫面，再同步量一次位置。
+ *
+ * @param {number} index 從 0 算，例：1（畫面上是「2 / 6」）
+ * @return {void}
+ * ⚠ 一定要同步量一次：layout-shots 用 page.clock.install() 時 requestAnimationFrame 不會跑（design D3）
+ */
+function showTourStep(index) {
+  const tour = tourOpen;
+  const ui = tourParts();
+  const step = tour.steps[index];
+  const lastIndex = tour.steps.length - 1;
+  tour.index = index;
+  if (step.tab !== null && tour.ctx !== null) {
+    tour.ctx.select(step.tab);
+  }
+  ui.count.textContent = (index + 1) + ' / ' + tour.steps.length;
+  ui.title.textContent = step.title;
+  ui.text.textContent = step.text;
+  ui.back.hidden = index === 0;
+  ui.next.textContent = index === lastIndex ? '完成' : '下一步';
+  const target = document.querySelector(step.target);
+  if (target !== null && inPageFlow(target)) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  tour.placed = '';
+  placeTour();
+}
+
+/**
+ * 元素是不是跟著頁面捲動：它和它的上層都不是 fixed 或 sticky（手機底部列、黏住的頁首不用捲）。
+ *
+ * @param {Element} node 例：#ev-tab-bracket
+ * @return {boolean} 例：寬螢幕的分頁列、「建立賽程」鈕回 true；手機底部列的分頁鈕、操作者頁首的頭像鈕回 false
+ */
+function inPageFlow(node) {
+  for (let at = node; at !== null && at !== document.body; at = at.parentElement) {
+    const position = getComputedStyle(at).position;
+    if (position === 'fixed' || position === 'sticky') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 把數字夾在上下限之間；上限比下限小（畫面太小）時取下限，說明框的上緣與左緣一定看得到。
+ *
+ * @param {number} value 例：-20
+ * @param {number} low 例：16
+ * @param {number} high 例：700
+ * @return {number} 例：16
+ */
+function clampTo(value, low, high) {
+  return Math.max(low, Math.min(value, high));
+}
+
+/**
+ * 依目前這一步的目標位置擺洞與說明框（design D3、D4）；位置跟上次一樣就不動。
+ * 目標中心在畫面下半部時說明框放洞的上方，否則放下方；左右對齊目標中心，夾在畫面內。找不到目標時不挖洞、整片蓋暗、說明框置中。
+ *
+ * @return {void}
+ */
+function placeTour() {
+  const tour = tourOpen;
+  const ui = tourParts();
+  const step = tour.steps[tour.index];
+  const target = document.querySelector(step.target);
+  // 目標的位置；找不到、或藏起來（寬高都是 0）時是 null
+  let rect = null;
+  if (target !== null) {
+    const measured = target.getBoundingClientRect();
+    const shown = measured.width > 0 || measured.height > 0;
+    if (shown) {
+      rect = measured;
+    }
+  }
+  const viewW = ui.dialog.clientWidth;
+  const viewH = ui.dialog.clientHeight;
+  const boxW = ui.box.offsetWidth;
+  const boxH = ui.box.offsetHeight;
+  // 這一次要畫的位置寫成一個字串，跟上一次一樣就不用動
+  let placed = 'none';
+  if (rect !== null) {
+    placed = [rect.top, rect.left, rect.width, rect.height].join(',');
+  }
+  placed += '|' + [viewW, viewH, boxW, boxH].join(',');
+  if (placed === tour.placed) {
+    return;
+  }
+  tour.placed = placed;
+  if (rect === null) {
+    ui.dialog.setAttribute('data-hole', 'none');
+    ui.hole.hidden = true;
+    ui.box.style.setProperty('top', clampTo((viewH - boxH) / 2, TOUR_EDGE, viewH) + 'px');
+    ui.box.style.setProperty('left', clampTo((viewW - boxW) / 2, TOUR_EDGE, viewW) + 'px');
+    return;
+  }
+  ui.dialog.setAttribute('data-hole', 'shown');
+  ui.hole.hidden = false;
+  const holeTop = rect.top - TOUR_HOLE_PAD;
+  const holeBottom = rect.bottom + TOUR_HOLE_PAD;
+  ui.hole.style.setProperty('top', holeTop + 'px');
+  ui.hole.style.setProperty('left', (rect.left - TOUR_HOLE_PAD) + 'px');
+  ui.hole.style.setProperty('width', (rect.width + TOUR_HOLE_PAD * 2) + 'px');
+  ui.hole.style.setProperty('height', (rect.height + TOUR_HOLE_PAD * 2) + 'px');
+  const inLowerHalf = rect.top + rect.height / 2 > viewH / 2;
+  let boxTop = holeBottom + TOUR_GAP;
+  if (inLowerHalf) {
+    boxTop = holeTop - TOUR_GAP - boxH;
+  }
+  const boxLeft = rect.left + rect.width / 2 - boxW / 2;
+  ui.box.style.setProperty('top', clampTo(boxTop, TOUR_EDGE, viewH - TOUR_EDGE - boxH) + 'px');
+  ui.box.style.setProperty('left', clampTo(boxLeft, TOUR_EDGE, viewW - TOUR_EDGE - boxW) + 'px');
+}
+
+/**
+ * 關掉開著的導覽；沒有開著時什麼都不做。
+ *
+ * @param {boolean} restoreTab true 時切回導覽前的分頁（看完、結束、Esc、提醒）；換畫面時給 false，例：renderOp 開頭
+ * @return {void}
+ * ⚠ 清理在 finishTour 同步做完：呼叫端接著要移焦點（例：提醒層）時，不會被晚到的 close 事件搶走
+ */
+function closeTour(restoreTab) {
+  if (tourOpen === null) {
+    return;
+  }
+  tourOpen.restoreTab = restoreTab;
+  tourParts().dialog.close();
+  finishTour();
+}
+
+/**
+ * 導覽關掉後的清理：停止量位置、切回原本的分頁、還焦點（design D5、D8）；所有關法最後都到這裡，重複呼叫沒關係。
+ *
+ * @return {void}
+ * ⚠ 焦點還給 opener；它已經被換掉時找同一個 id 的新元素（頭像鈕會重建），都找不到才給頁首的頁名
+ */
+function finishTour() {
+  const tour = tourOpen;
+  if (tour === null) {
+    return;
+  }
+  tourOpen = null;
+  cancelAnimationFrame(tour.frame);
+  const goBack = tour.restoreTab && tour.ctx !== null && tour.fromTab !== null;
+  if (goBack) {
+    tour.ctx.select(tour.fromTab);
+  }
+  let opener = tour.opener;
+  const replaced = opener !== null && !opener.isConnected && opener.id !== '';
+  if (replaced) {
+    opener = document.getElementById(opener.id);
+  }
+  const openerUsable = opener !== null && opener !== document.body && opener.isConnected && typeof opener.focus === 'function';
+  if (openerUsable) {
+    opener.focus();
+    return;
+  }
+  const title = document.querySelector('.view:not([hidden]) .page-title');
+  if (title !== null) {
+    title.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * 符合條件時自動開始一組導覽（design D7）：沒看過、沒有導覽開著、沒有頁首選單開著、沒有提醒層、第一步的目標已經在畫面上。
+ * 可以重複呼叫，條件不成立就不做事。
+ *
+ * @param {string} id TOURS 的 key，例：'player'
+ * @param {{select: function(string): void, tabPrefix: string}|null} ctx 畫面的分頁，例：{select: tabs.select, tabPrefix: 'p-tab'}；賽程清單給 null
+ * @return {void}
+ * ⚠ 使用者已經打開頁首選單（例：清單載入中打開頭像選單）時不搶，等下一次進到這個畫面（operator-header spec 的選單要維持打開）
+ */
+function maybeAutoStartTour(id, ctx) {
+  const busy = !toursSupported() || tourOpen !== null || headPopOpen !== null;
+  if (busy) {
+    return;
+  }
+  const seen = tourStartedHere.has(id) || toursSeen().includes(id);
+  if (seen) {
+    return;
+  }
+  if (document.querySelector('.p-alert') !== null) {
+    return;
+  }
+  if (document.querySelector(TOURS[id][0].target) === null) {
+    return;
+  }
+  startTour(id, ctx, document.activeElement);
+}
+
+/**
+ * 在裁判頁或參賽者頁頁首左邊放「?」說明鈕，按了從第 1 步開始這一頁的導覽（design D10）。
+ *
+ * @param {string} viewId 畫面的 id，例：'view-ref'
+ * @param {string} buttonId 按鈕的 id，例：'ref-help'
+ * @param {string} tourId TOURS 的 key，例：'ref'
+ * @param {{select: function(string): void, tabPrefix: string}} ctx 這一頁的分頁，例：{select: tabs.select, tabPrefix: 'ref-tab'}
+ * @return {HTMLButtonElement|null} 放好的按鈕；瀏覽器不支援導覽時不放、回 null
+ * ⚠ 頁名順便補上 tabindex="-1"：導覽關掉、「?」已經不在畫面上時焦點改給頁名（design D8）
+ */
+function mountTourHelp(viewId, buttonId, tourId, ctx) {
+  if (!toursSupported()) {
+    return null;
+  }
+  const head = document.querySelector('#' + viewId + ' .page-head');
+  const old = document.getElementById(buttonId);
+  if (old !== null) {
+    old.remove();
+  }
+  const help = el('button', { id: buttonId, className: 'btn head-round-btn tour-help', type: 'button', title: '說明', 'aria-label': '說明' }, [icon('circle-question-mark')]);
+  help.addEventListener('click', () => startTour(tourId, ctx, help));
+  head.prepend(help);
+  head.querySelector('.page-title').tabIndex = -1;
+  return help;
 }
 
 // ===== 8. 操作者頁 =====
@@ -1196,13 +1674,22 @@ function opGo(params, replace) {
  * @param {HTMLElement|null} node 要放的按鈕，例：foldNav().node；給 null 就清空
  * @return {void}
  * ⚠ 頁首在 #op-body 外面，換畫面不會跟著重畫，所以 renderOp 每次都要先給 null 清掉
+ * ⚠ 放了按鈕（賽程頁的目錄）時藏起換主色鈕、主色改在目錄裡選；給 null 時換主色鈕放回頁首最右邊（design D11）
  */
 function setHeadTools(node) {
   const tools = document.getElementById('op-head-tools');
+  const accentToggle = document.querySelector('#op-head .accent-toggle');
   if (node === null) {
     tools.replaceChildren();
+    accentToggle.hidden = false;
     return;
   }
+  // 主色選單開著就先收起，免得 headPopOpen 指著藏起來的按鈕
+  const accentMenuOpen = headPopOpen !== null && headPopOpen.toggle === accentToggle;
+  if (accentMenuOpen) {
+    closeHeadPop();
+  }
+  accentToggle.hidden = true;
   tools.replaceChildren(node);
 }
 
@@ -1400,6 +1887,17 @@ function avatarSlot(me) {
   if (isAdmin) {
     rows.push(avatarMenuRow(icon('users'), '帳號管理', () => opGo({ s: 'accounts' })));
   }
+  // 有導覽的畫面（賽程清單、賽程頁）多一行「說明」，從第 1 步重看（design D10）。
+  // 看網址決定：頭像鈕在 renderOp 組畫面之前就建好，那時畫面還沒 setTourScreen；點的時候畫面已經登記好了
+  const onTourScreen = onList || opRoute(location.search, true).screen === 'event';
+  const showHelp = onTourScreen && toursSupported();
+  if (showHelp) {
+    rows.push(avatarMenuRow(icon('circle-question-mark'), '說明', () => {
+      if (tourScreen !== null) {
+        startTour(tourScreen.id, tourScreen.ctx, toggle);
+      }
+    }));
+  }
   // 登出是取代瀏覽紀錄換畫面，opGo 不會擋：報到還沒存好時在這裡擋（design D7、D14）
   rows.push(avatarMenuRow(icon('log-out'), '登出', () => {
     if (checkinBusy()) {
@@ -1513,6 +2011,9 @@ function renderOp(moveFocus) {
   opCheckin = emptyCheckin('');
   // 選單的按鈕等一下會被換掉，先收起來，免得 headPopOpen 指著已經不在畫面上的按鈕
   closeHeadPop();
+  // 換畫面：開著的導覽關掉、不切回分頁；有導覽的畫面（賽程清單、賽程頁）在底下組畫面時再登記（design D5、D8）
+  closeTour(false);
+  setTourScreen(null, null);
   const token = storageGet('token');
   opToken = token;
   const loggedIn = token !== null && token !== '';
@@ -1974,6 +2475,7 @@ function listScreen(token) {
 
   const box = el('div', { className: 'event-list-box' });
   const frame = screenFrame([el('div', { className: 'list-actions' }, [toCreate]), box]);
+  setTourScreen('op-list', null);
   loadBlock(box, {
     action: 'listEvents',
     args: [token],
@@ -1982,6 +2484,8 @@ function listScreen(token) {
     render: (data) => {
       setHeadAvatar(data.me);
       box.replaceChildren(eventList(data.events));
+      // 清單載入成功才算畫好；第一次進來自動跳導覽（design D7）
+      maybeAutoStartTour('op-list', null);
     },
   });
   return frame;
@@ -1999,7 +2503,7 @@ function eventList(events) {
     return el('div', { className: 'empty' }, [
       el('span', { className: 'empty-icon' }, [icon('calendar-plus')]),
       el('p', { className: 'empty-title', text: '還沒有賽程。' }),
-      el('p', { className: 'hint', text: '建立的賽程會列在這裡，所有已啟用的帳號都看得到、都能操作。' }),
+      el('p', { className: 'hint', text: '你建立的、或別人分享給你的賽程會列在這裡。要開別人的賽程，請建立者或 admin 分享給你。' }),
     ]);
   }
   const items = events.map((ev) => {
@@ -2126,6 +2630,9 @@ function eventScreen(token, name) {
   };
   const nav = foldNav(openSub);
   const panels = tabs.panels;
+  // 導覽切分頁用的分頁列（design D1、D5）
+  const tourCtx = { select: tabs.select, tabPrefix: 'ev-tab' };
+  setTourScreen('op-event', tourCtx);
   // 第一次讀取時的灰塊與失敗訊息，放在分頁外面：不管停在哪一頁都看得到
   const loadBox = el('div', { className: 'ev-load' });
   // 報到沒存到、報到還在儲存時擋下換畫面的提示（design D7），也在分頁外面、放在分頁內容的最上方；內容由 checkinStatus 換
@@ -2198,6 +2705,8 @@ function eventScreen(token, name) {
       tabs.select(tab);
     }
     show(data, flash);
+    // 第一次畫好才自動跳導覽（design D7）；用快取直接畫時畫面還沒放進頁面，等 renderOp 放好再判斷
+    queueMicrotask(() => maybeAutoStartTour('op-event', tourCtx));
   };
   // 賽程被別人刪掉、或這個帳號沒有權限：回清單並說明
   const gone = (result) => leaveIfGone(result, name) || leaveNoAccess(result, name);
@@ -2700,6 +3209,11 @@ function foldNav(openSub) {
       const rows = items.map((entry) => foldMenuRow(entry, openSub));
       menu.replaceChildren(el('ul', { className: 'fold-menu-list' }, rows));
     }
+    // 最下面一段「主色」：賽程頁頁首沒有換主色鈕，這裡是唯一換色的地方；點色塊不收起目錄（design D11）
+    menu.append(el('div', { className: 'fold-menu-accent', role: 'group', 'aria-labelledby': 'fold-menu-accent-title' }, [
+      el('p', { id: 'fold-menu-accent-title', className: 'fold-menu-accent-title', text: '主色' }),
+      el('div', { className: 'fold-menu-accent-grid' }, accentOptions()),
+    ]));
     openHeadPop(toggle, menu);
   });
   const setItems = (next) => {
@@ -3551,6 +4065,12 @@ function checkinSection(token, name, snap, onChanged, kept) {
       continue;
     }
     item.button.addEventListener('click', () => {
+      // Safari（含 iPhone）點按鈕不會把焦點給按鈕：補給這顆，號碼存好時 redrawKeepingCheckin 才不會把焦點搶回號碼欄（design D15）。
+      // 搜尋框例外：「搜尋、點報到、再打下一個名字」時焦點留在搜尋框
+      const searching = document.activeElement === search;
+      if (!searching) {
+        item.button.focus({ preventScroll: true });
+      }
       // 已存好的狀態要用最新快照的（成功一批後沒有整頁重畫，item.player 可能是舊的）
       let row = savedSnap().pl.find((candidate) => candidate[SNAP_PL.seq] === item.seq);
       if (row === undefined) {
@@ -6835,6 +7355,10 @@ function refScreen(name, code) {
     { key: 'register', label: '登記', picture: icon('pencil') },
     { key: 'bracket', label: '對戰表', picture: icon('trophy') },
   ], 'ref-head-title');
+  // 導覽切分頁用的分頁列與頁首的「?」說明鈕（design D10）；瀏覽器不支援導覽時 help 是 null
+  const tourCtx = { select: tabs.select, tabPrefix: 'ref-tab' };
+  const help = mountTourHelp('view-ref', 'ref-help', 'ref', tourCtx);
+  setTourScreen('ref', tourCtx);
   // 「登記」分頁的內容（表單在這裡，表單正在用時自動更新不重畫它）
   const box = el('div', { className: 'ref-content' });
   // 「對戰表」分頁的內容（拿到新資料就重畫）
@@ -6963,6 +7487,12 @@ function refScreen(name, code) {
     if (gone) {
       stopped = true;
       clearTimeout(timer);
+      // 失效畫面沒有導覽：先拿掉「?」再關導覽，焦點才會改給頁名（design D8）
+      if (help !== null) {
+        help.remove();
+      }
+      setTourScreen(null, null);
+      closeTour(false);
       frame.replaceWith(refGone(reply.status, name));
       return;
     }
@@ -6984,6 +7514,8 @@ function refScreen(name, code) {
     }
     showStamp();
     schedule();
+    // 第一次讀到資料才算畫好；之後每次呼叫都會因為看過而不做事（design D7）
+    maybeAutoStartTour('ref', tourCtx);
   };
   const poll = async () => {
     timer = null;
@@ -7619,6 +8151,11 @@ function playerScreen(name, urlTag) {
     { key: 'tables', label: '各台', picture: icon('swords') },
     { key: 'bracket', label: '對戰表', picture: icon('trophy') },
   ], 'p-head-title');
+  // 導覽切分頁用的分頁列與頁首的「?」說明鈕（design D10）；瀏覽器不支援導覽時 help 是 null。
+  // 提醒層關掉後用 tourScreen 再叫一次自動開始（design D9）
+  const tourCtx = { select: tabs.select, tabPrefix: 'p-tab' };
+  const help = mountTourHelp('view-p', 'p-help', 'player', tourCtx);
+  setTourScreen('player', tourCtx);
   // 「我的」分頁卡片底下：我那一台正在打哪一場與本輪進度
   const mineRound = el('div', { className: 'p-mine-round' });
   // 「各台」與「對戰表」分頁的內容
@@ -7731,6 +8268,12 @@ function playerScreen(name, urlTag) {
     if (reply.status === POLL_MISSING) {
       gone = true;
       clearTimeout(timer);
+      // 失效畫面沒有導覽：先拿掉「?」再關導覽，焦點才會改給頁名（design D8）
+      if (help !== null) {
+        help.remove();
+      }
+      setTourScreen(null, null);
+      closeTour(false);
       frame.replaceWith(playerGone(POLL_MISSING, name));
       return;
     }
@@ -7749,6 +8292,8 @@ function playerScreen(name, urlTag) {
     refreshError.textContent = '';
     showStamp();
     schedule();
+    // 第一次讀到資料才算畫好；這次要跳提醒時（mine.show 已經蓋上提醒層）先不開始，等提醒關掉（design D7、D9）
+    maybeAutoStartTour('player', tourCtx);
   };
   const poll = async () => {
     timer = null;
@@ -8724,6 +9269,8 @@ function playAlertBeep(times) {
  * ⚠ 上一個提醒還沒關（例如「快輪到你了」沒點掉就輪到了）時直接換成新的
  */
 function showAlertLayer(due) {
+  // 提醒優先：導覽開著就先關掉並切回原本的分頁，提醒關掉後焦點回到導覽前的地方（design D9）
+  closeTour(true);
   let returnFocus = document.activeElement;
   if (alertOpen !== null) {
     returnFocus = alertOpen.returnFocus;
@@ -8751,6 +9298,10 @@ function showAlertLayer(due) {
     const canFocus = back !== null && back.isConnected && typeof back.focus === 'function';
     if (canFocus) {
       back.focus();
+    }
+    // 第一次開頁就跳提醒時，導覽等提醒關掉才開始；看過的不會再跳（design D9）
+    if (tourScreen !== null) {
+      maybeAutoStartTour(tourScreen.id, tourScreen.ctx);
     }
   };
   // 點按鈕、點空白處都會到這裡
