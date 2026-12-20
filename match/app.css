@@ -2665,6 +2665,15 @@ fieldset.field {
 }
 
 /* 獨立畫面：區塊自己的標題跟頁名重複，藏起來（讀螢幕軟體照樣用它當區塊名稱）；區塊在最上面，不用再跟上面隔一段 */
+/*
+ * 賽程的獨立畫面（現場新增、匯入名單、產生第 N 輪、撤銷、賽程設定、分享、刪除賽程）：電腦版收成跟改密碼卡片一樣寬的一欄，
+ * 在內容欄裡置中、跟頁首頁名對齊；按鈕在欄裡照舊靠左。手機版內容欄比 28rem 窄，照舊撐滿（fix-page-tours-followups D8）
+ */
+.event-sub {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
 .event-sub > section > .section-title:first-child {
   display: none;
 }
